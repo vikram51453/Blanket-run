@@ -198,153 +198,182 @@ window.BlanketRunRegistration = (function () {
     bindDynamicFields(container);
   }
 
-  function submit({ container, autoLogin = false, actorLabel = null }) {
-    const getVal = (f) => (container.querySelector(`[data-f="${f}"]`)?.value || '').trim();
-    const errBox = container.querySelector('[data-f="errorBox"]');
-    if (errBox) errBox.textContent = '';
+  
+async function submit({ container, autoLogin = false, actorLabel = null }) {
+  const getVal = (field) =>
+    (container.querySelector(`[data-f="${field}"]`)?.value || "").trim();
 
-    const setErr = (msg) => {
-      if (errBox) errBox.textContent = msg;
-      return { ok: false, error: msg };
+  const errBox = container.querySelector('[data-f="errorBox"]');
+
+  if (errBox) {
+    errBox.style.color = "";
+    errBox.textContent = "";
+  }
+
+  const setErr = (message) => {
+    if (errBox) errBox.textContent = message;
+    return { ok: false, error: message };
+  };
+
+  const accountType = getVal("accountType");
+  const name = getVal("name");
+  const email = getVal("email").toLowerCase();
+  const phone = getVal("phone");
+
+  const password =
+    container.querySelector('[data-f="password"]')?.value || "";
+
+  const confirmPassword =
+    container.querySelector('[data-f="confirmPassword"]')?.value || "";
+
+  if (!accountType || !ACCOUNT_TYPE_LABELS[accountType]) {
+    return setErr("Please select an Account Type.");
+  }
+
+  if (!name || !email || !phone) {
+    return setErr("Please complete your name, email and phone number.");
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return setErr("Please enter a valid email address.");
+  }
+
+  if (password.length < 12) {
+    return setErr("Password must contain at least 12 characters.");
+  }
+
+  if (password !== confirmPassword) {
+    return setErr("Password and Confirm Password do not match.");
+  }
+
+  const payload = {
+    name,
+    email,
+    password,
+    phone,
+    accountType: ACCOUNT_TYPE_LABELS[accountType]
+  };
+
+  if (accountType === "centre") {
+    const centreName = getVal("centreName");
+    const address = getVal("centreAddress");
+    const city = getVal("centreCity");
+    const state = getVal("centreState");
+    const pincode = getVal("centrePin");
+    const contactPhone = getVal("centreContact");
+    const capacity = Number(getVal("centreCapacity"));
+
+    if (
+      !centreName || !address || !city || !state ||
+      !/^\d{6}$/.test(pincode) || !contactPhone ||
+      !Number.isInteger(capacity) || capacity <= 0
+    ) {
+      return setErr("Please complete all Collection Centre information fields. Enter a valid six-digit PIN code and positive capacity.");
+    }
+
+    payload.centreDetails = {
+      name: centreName,
+      address,
+      city,
+      state,
+      pincode,
+      contactPhone,
+      capacity
     };
+  }
 
-    const accountType = getVal('accountType');
-    const name = getVal('name');
-    const email = getVal('email').toLowerCase();
-    const phone = getVal('phone');
-    const password = container.querySelector('[data-f="password"]')?.value || '';
-    const confirmPassword = container.querySelector('[data-f="confirmPassword"]')?.value || '';
+  if (accountType === "shelter") {
+    const shelterName = getVal("shelterName");
+    const shelterType = getVal("shelterType");
+    const address = getVal("shelterAddress");
+    const city = getVal("shelterCity");
+    const state = getVal("shelterState");
+    const pincode = getVal("shelterPin");
+    const contactPhone = getVal("shelterContact");
+    const capacity = Number(getVal("shelterCapacity"));
 
-    if (!accountType || !ACCOUNT_TYPE_LABELS[accountType]) {
-      return setErr('Please select an Account Type.');
-    }
-    if (!name || !email || !phone) {
-      return setErr('Please enter full name, email address, and phone number.');
-    }
-    if (password.length < 6) {
-      return setErr('Password must be at least 6 characters.');
-    }
-    if (password !== confirmPassword) {
-      return setErr('Password and Confirm Password do not match.');
-    }
-
-    const db = window.BlanketRunApp.loadDB();
-    if (db.users.some(u => u.email.toLowerCase() === email)) {
-      return setErr('An account with this email address already exists.');
+    if (
+      !shelterName || !shelterType || !address || !city ||
+      !state || !/^\d{6}$/.test(pincode) || !contactPhone ||
+      !Number.isInteger(capacity) || capacity <= 0
+    ) {
+      return setErr("Please complete all Shelter information fields. Enter a valid six-digit PIN code and positive capacity.");
     }
 
-    const userId = generateUniqueId('USR', db.users);
-    let centreId = undefined;
-    let shelterId = undefined;
-    let userCity = getVal('city');
-    let vehicle = undefined;
-
-    if (accountType === 'centre') {
-      const centreName = getVal('centreName');
-      const centreAddress = getVal('centreAddress');
-      const centreCity = getVal('centreCity');
-      const centreState = getVal('centreState');
-      const centrePin = getVal('centrePin');
-      const centreContact = getVal('centreContact');
-      const centreCapacity = parseInt(getVal('centreCapacity'), 10);
-
-      if (!centreName || !centreAddress || !centreCity || !centreState || !centrePin || !centreContact || !centreCapacity || centreCapacity <= 0) {
-        return setErr('Please complete all Collection Centre information fields.');
-      }
-
-      centreId = generateUniqueId('CTR', db.centres);
-      userCity = centreCity;
-      db.centres.push({
-        id: centreId,
-        name: centreName,
-        city: centreCity,
-        state: centreState,
-        pinCode: centrePin,
-        address: `${centreAddress}, ${centreCity}, ${centreState} - ${centrePin}`,
-        phone: centreContact,
-        hours: '09:00 AM - 07:00 PM',
-        managerId: userId,
-        managerName: name,
-        capacity: centreCapacity,
-        availableStock: 0,
-        availableBlankets: 0,
-        availableJackets: 0,
-        reservedStock: 0,
-        status: 'Active'
-      });
-    } else if (accountType === 'shelter') {
-      const shelterName = getVal('shelterName');
-      const shelterType = getVal('shelterType');
-      const shelterAddress = getVal('shelterAddress');
-      const shelterCity = getVal('shelterCity');
-      const shelterState = getVal('shelterState');
-      const shelterPin = getVal('shelterPin');
-      const shelterContact = getVal('shelterContact');
-      const shelterCapacity = parseInt(getVal('shelterCapacity'), 10);
-
-      if (!shelterName || !shelterType || !shelterAddress || !shelterCity || !shelterState || !shelterPin || !shelterContact || !shelterCapacity || shelterCapacity <= 0) {
-        return setErr('Please complete all Shelter information fields.');
-      }
-
-      shelterId = generateUniqueId('SHL', db.shelters);
-      userCity = shelterCity;
-      db.shelters.push({
-        id: shelterId,
-        name: shelterName,
-        shelterType,
-        city: shelterCity,
-        state: shelterState,
-        pinCode: shelterPin,
-        address: `${shelterAddress}, ${shelterCity}, ${shelterState} - ${shelterPin}`,
-        coordinatorId: userId,
-        coordinatorName: name,
-        capacity: shelterCapacity,
-        occupancy: 0,
-        phone: shelterContact,
-        status: 'Active'
-      });
-    } else {
-      if (!userCity) {
-        return setErr('Please enter your city.');
-      }
-      if (accountType === 'volunteer') {
-        vehicle = getVal('vehicle') || 'Standard';
-      }
-    }
-
-    const newUser = {
-      id: userId,
-      name,
-      email,
-      password,
-      role: accountType,
-      roleLabel: ACCOUNT_TYPE_LABELS[accountType],
-      city: userCity,
-      phone,
-      vehicle,
-      centreId,
-      shelterId,
-      status: 'Active'
+    payload.shelterDetails = {
+      name: shelterName,
+      address,
+      city,
+      state,
+      pincode,
+      contactPhone,
+      capacity
     };
+  }
 
-    db.users.push(newUser);
-    window.BlanketRunApp.saveDB(db);
-    window.BlanketRunApp.logActivity(
-      actorLabel || `${newUser.name} (${newUser.roleLabel})`,
-      `Created ${newUser.roleLabel} account for ${newUser.name}`,
-      'Account'
+  if (
+    accountType === "donor" ||
+    accountType === "volunteer"
+  ) {
+    const city = getVal("city");
+    if (!city) {
+      return setErr("Please enter your city.");
+    }
+    payload.city = city;
+    if (accountType === "volunteer") {
+      const vehicle = getVal("vehicle");
+      if (vehicle) {
+        payload.vehicle = vehicle;
+      }
+    }
+  }
+
+  const submitButton = container.closest("form")
+    ?.querySelector('button[type="submit"]');
+
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating Account...";
+  }
+
+  try {
+    const result = await window.BlanketRunAPI.request(
+      "/auth/register",
+      {
+        method: "POST",
+        body: JSON.stringify(payload)
+      }
     );
 
-    if (autoLogin) {
-      window.BlanketRunAuth.setSession(newUser);
+    if (!result.success) {
+      return setErr(result.message || "Registration failed.");
+    }
+
+    // Lambda creates the account but does not issue a login token.
+    // Therefore, redirect to login instead of creating a fake local session.
+    if (errBox) {
+      errBox.style.color = "green";
+      errBox.textContent =
+        "Account created successfully! Please sign in.";
     }
 
     return {
       ok: true,
-      user: newUser,
-      redirect: window.BlanketRunAuth.ROLE_ROUTES[newUser.role]
+      user: result.user,
+      redirect: "login.html?registered=1"
     };
+
+  } catch (error) {
+    console.error("Registration error:", error);
+    return setErr(error.message || "Unable to connect to the server.");
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Create Account";
+    }
   }
+}
+
 
   return {
     ACCOUNT_TYPE_LABELS,

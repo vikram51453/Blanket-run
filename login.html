@@ -42,6 +42,10 @@
         <h2 style="font-size:24px;margin-bottom:6px;">Sign in to Blanket Run</h2>
         <p class="text-muted mb-6" style="font-size:14px;">Enter your credentials to access your dashboard.</p>
 
+        <div id="login-success" class="hidden mb-4" style="padding:10px 14px;border-radius:8px;background:var(--success-50);border:1px solid var(--success-100);color:var(--success-600);font-size:13.5px;font-weight:600;">
+          Account created successfully. Please sign in with your credentials.
+        </div>
+
         <form id="login-form" novalidate>
           <div class="form-group mb-4">
             <label class="form-label" for="login-email">Email Address <span class="required">*</span></label>
@@ -60,7 +64,7 @@
 
           <div id="login-error" class="form-error mb-3"></div>
 
-          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+          <button type="submit" class="btn btn-primary" id="login-submit-btn" style="width:100%;">Sign In</button>
         </form>
 
         <p class="text-muted mt-6" style="text-align:center;font-size:13.5px;">
@@ -73,30 +77,51 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="js/mock-data.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.BlanketRunApp.refreshIcons();
 
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('registered') === '1') {
+        document.getElementById('login-success').classList.remove('hidden');
+      }
+
       const form = document.getElementById('login-form');
       const errBox = document.getElementById('login-error');
+      const submitBtn = document.getElementById('login-submit-btn');
+      let isSubmitting = false;
 
-      form.addEventListener('submit', (e) => {
+      form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
+
         errBox.textContent = '';
-        const email = document.getElementById('login-email').value;
+        const email = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-password').value;
 
-        if (!email.trim() || !password.trim()) {
+        if (!email || !password) {
           errBox.textContent = 'Please enter both email and password.';
           return;
         }
-        const res = window.BlanketRunAuth.login(email, password);
-        if (!res.ok) {
-          errBox.textContent = res.error;
-          return;
+
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing In...';
+
+        try {
+          const res = await window.BlanketRunAuth.login(email, password);
+          if (!res.ok) {
+            errBox.textContent = res.error;
+            return;
+          }
+          window.location.href = res.redirect;
+        } finally {
+          isSubmitting = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign In';
         }
-        window.location.href = res.redirect;
       });
     });
   </script>

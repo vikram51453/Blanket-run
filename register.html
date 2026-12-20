@@ -56,9 +56,10 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="js/mock-data.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/registration.js"></script>
+<script src="js/app.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/registration.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.BlanketRunApp.refreshIcons();
@@ -73,16 +74,18 @@
         lockType: false
       });
 
-      document.getElementById('register-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const res = window.BlanketRunRegistration.submit({
-          container: fieldsContainer,
-          autoLogin: true
-        });
-        if (res.ok) {
-          window.location.href = res.redirect;
-        }
-      });
+      document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const res = await window.BlanketRunRegistration.submit({
+    container: fieldsContainer,
+    autoLogin: false
+  });
+
+  if (res.ok) {
+    window.location.href = res.redirect;
+  }
+});
     });
   </script>
 </body>

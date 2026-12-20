@@ -4,11 +4,64 @@
  * ============================================================================
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  const user = window.BlanketRunAuth.requireDashboardAuth('admin');
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = await window.BlanketRunAuth.validateSession('admin');
   if (!user) return;
 
   const { loadDB, saveDB, logActivity, generateId, escapeHtml, statusBadge, toast, openModal, closeModal, confirmDialog, renderPaginatedTable } = window.BlanketRunApp;
+
+  // Live AWS state store (populated from BlanketRun_API when /admin/* endpoints are deployed)
+  const adminState = {
+    backendConnected: false,
+    backendError: null,
+    campaigns: [],
+    users: [],
+    centres: [],
+    shelters: [],
+    donations: [],
+    requests: [],
+    allocations: [],
+    deliveries: [],
+    inventoryLogs: [],
+    activityLogs: []
+  };
+
+  async function syncFromAWS() {
+    if (!window.BlanketRunAPI) return;
+    try {
+      const [
+        usersRes,
+        centresRes,
+        sheltersRes,
+        donationsRes,
+        requestsRes,
+        allocationsRes,
+        deliveriesRes
+      ] = await Promise.all([
+        window.BlanketRunAPI.request('/admin/users', { method: 'GET' }),
+        window.BlanketRunAPI.request('/admin/centres', { method: 'GET' }),
+        window.BlanketRunAPI.request('/admin/shelters', { method: 'GET' }),
+        window.BlanketRunAPI.request('/admin/donations', { method: 'GET' }),
+        window.BlanketRunAPI.request('/admin/requests', { method: 'GET' }),
+        window.BlanketRunAPI.request('/admin/allocations', { method: 'GET' }),
+        window.BlanketRunAPI.request('/admin/deliveries', { method: 'GET' })
+      ]);
+
+      adminState.users = usersRes.users || usersRes.data || [];
+      adminState.centres = centresRes.centres || centresRes.data || [];
+      adminState.shelters = sheltersRes.shelters || sheltersRes.data || [];
+      adminState.donations = donationsRes.donations || donationsRes.data || [];
+      adminState.requests = requestsRes.requests || requestsRes.data || [];
+      adminState.allocations = allocationsRes.allocations || allocationsRes.data || [];
+      adminState.deliveries = deliveriesRes.deliveries || deliveriesRes.data || [];
+      adminState.backendConnected = true;
+      adminState.backendError = null;
+    } catch (err) {
+      adminState.backendConnected = false;
+      adminState.backendError = err.message || 'Admin API endpoints are not yet available.';
+      console.warn('Admin AWS sync pending backend endpoints:', adminState.backendError);
+    }
+  }
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -32,8 +85,26 @@ document.addEventListener('DOMContentLoaded', () => {
     onUserUpdated: () => renderAll()
   });
 
-  function renderAll() {
-    const db = loadDB();
+  function getActiveData() {
+    if (adminState.backendConnected) {
+      return adminState;
+    }
+    return {
+      campaigns: [],
+      users: [user],
+      centres: [],
+      shelters: [],
+      donations: [],
+      requests: [],
+      allocations: [],
+      deliveries: [],
+      inventoryLogs: [],
+      activityLogs: []
+    };
+  }
+
+  async function renderAll() {
+    const db = getActiveData();
     renderOverview(db);
     renderCampaigns(db);
     renderUsers(db);
@@ -859,17 +930,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('admin-shared-reg-container');
     window.BlanketRunRegistration.mount({ container, initialType, lockType });
 
+    const saveBtn = document.getElementById('m-save');
     document.getElementById('m-cancel').onclick = closeModal;
-    document.getElementById('m-save').onclick = () => {
-      const res = window.BlanketRunRegistration.submit({
-        container,
-        autoLogin: false,
-        actorLabel: `${user.name} (Admin)`
-      });
-      if (res.ok) {
-        closeModal();
-        toast(successTitle, `${res.user.name} (${res.user.roleLabel}) created and set to Active.`);
-        renderAll();
+    saveBtn.onclick = async () => {
+      saveBtn.disabled = true;
+      const originalText = saveBtn.textContent;
+      saveBtn.textContent = 'Saving...';
+      try {
+        const res = await window.BlanketRunRegistration.submit({
+          container,
+          autoLogin: false,
+          actorLabel: `${user.name} (Admin)`
+        });
+        if (res.ok) {
+          closeModal();
+          toast(successTitle, `${res.user?.name || 'Account'} created in AWS.`);
+          await syncFromAWS();
+          await renderAll();
+        }
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = originalText;
       }
     };
   }
@@ -904,5 +985,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  renderAll();
+  await syncFromAWS();
+  if (adminState.backendError) {
+    toast('Backend Endpoints Pending', 'Admin /admin/* endpoints are not yet deployed on BlanketRun_API.', 'warning');
+  }
+  await renderAll();
 });
