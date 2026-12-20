@@ -531,7 +531,10 @@ document.addEventListener('DOMContentLoaded', () => {
         { label: 'Shelter', render: r => escapeHtml(r.shelterName) },
         { label: 'Source Centre', render: r => escapeHtml(r.centreName) },
         { label: 'Qty', render: r => `<strong>${r.quantity}</strong>` },
-        { label: 'Status', render: r => statusBadge(r.status) }
+        {
+          label: 'Status',
+          render: r => `${statusBadge(r.status)}${r.rejectionReason ? `<div class="text-danger" style="font-size:11.5px;margin-top:4px;">Reason: ${escapeHtml(r.rejectionReason)}</div>` : ''}`
+        }
       ]
     });
   }
@@ -756,34 +759,12 @@ document.addEventListener('DOMContentLoaded', () => {
       centreName: ctr.name,
       itemType: req.itemType || 'Blankets',
       quantity: qty,
-      pickupStatus: 'Prepared',
+      pickupStatus: 'Awaiting Centre Confirmation',
+      centreApproved: false,
       handoverConfirmed: false,
-      status: 'Prepared',
+      rejectionReason: '',
+      status: 'Awaiting Centre Confirmation',
       createdAt: today
-    });
-
-    const shelter = db.shelters.find(s => s.id === req.shelterId);
-    db.deliveries.unshift({
-      id: generateId('DEL'),
-      allocationId: allocId,
-      requestId: req.id,
-      centreId: ctr.id,
-      centreName: ctr.name,
-      centreAddress: ctr.address,
-      centrePhone: ctr.phone,
-      shelterId: req.shelterId,
-      shelterName: req.shelterName,
-      shelterAddress: shelter ? shelter.address : (req.deliveryLocation || ''),
-      shelterPhone: shelter ? shelter.phone : '',
-      quantity: qty,
-      volunteerId: null,
-      volunteerName: null,
-      volunteerRequested: true,
-      pickupConfirmed: false,
-      status: 'AVAILABLE',
-      proofNotes: '',
-      createdDate: today,
-      updatedAt: new Date().toLocaleString('en-IN')
     });
 
     db.inventoryLogs.unshift({
@@ -797,9 +778,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     saveDB(db);
-    logActivity(`${user.name} (Admin)`, `Allocated ${qty} items from ${ctr.name} to ${req.shelterName}`, 'Allocation');
+    logActivity(`${user.name} (Admin)`, `Allocated ${qty} items from ${ctr.name} to ${req.shelterName} (Awaiting Centre Confirmation)`, 'Allocation');
     document.getElementById('alloc-qty').value = '';
-    toast('Allocation Created', `${qty} items reserved and delivery task opened for volunteers.`);
+    toast('Allocation Created', `${allocId} sent to ${ctr.name} for approval and pickup preparation.`);
     renderAll();
   });
 

@@ -51,7 +51,7 @@ window.BlanketRunAuth = (function () {
     return { ok: true, user, redirect: ROLE_ROUTES[user.role] };
   }
 
-  function register({ name, email, password, role, city, phone, centreId }) {
+  function register({ name, email, password, role, city, phone, centreId, centreDetails }) {
     const db = window.BlanketRunApp.loadDB();
     const normalized = String(email || '').trim().toLowerCase();
     if (db.users.some(u => u.email.toLowerCase() === normalized)) {
@@ -65,16 +65,46 @@ window.BlanketRunAuth = (function () {
       centre: 'Collection Centre Manager'
     };
 
-    const assignedCentre = role === 'centre'
-      ? (centreId || (db.centres[0] ? db.centres[0].id : undefined))
-      : undefined;
+    const userId = window.BlanketRunApp.generateId('USR');
+    let assignedCentreId = undefined;
+
+    if (role === 'centre') {
+      if (centreDetails) {
+        let newCentreId = window.BlanketRunApp.generateId('CTR');
+        while (db.centres.some(c => c.id === newCentreId)) {
+          newCentreId = window.BlanketRunApp.generateId('CTR');
+        }
+        const fullAddress = `${centreDetails.address}, ${city.trim()}, ${centreDetails.state} - ${centreDetails.pinCode}`;
+        db.centres.push({
+          id: newCentreId,
+          name: centreDetails.centreName,
+          city: city.trim(),
+          state: centreDetails.state,
+          pinCode: centreDetails.pinCode,
+          address: fullAddress,
+          phone: phone.trim(),
+          hours: '09:00 AM - 07:00 PM',
+          managerId: userId,
+          managerName: name.trim(),
+          capacity: centreDetails.capacity,
+          availableStock: 0,
+          availableBlankets: 0,
+          availableJackets: 0,
+          reservedStock: 0,
+          status: 'Active'
+        });
+        assignedCentreId = newCentreId;
+      } else {
+        assignedCentreId = centreId;
+      }
+    }
 
     const assignedShelter = role === 'shelter'
       ? (db.shelters[0] ? db.shelters[0].id : undefined)
       : undefined;
 
     const newUser = {
-      id: window.BlanketRunApp.generateId('USR'),
+      id: userId,
       name: name.trim(),
       email: normalized,
       password,
@@ -82,7 +112,7 @@ window.BlanketRunAuth = (function () {
       roleLabel: roleLabels[role] || 'Donor',
       city: city.trim(),
       phone: phone.trim(),
-      centreId: assignedCentre,
+      centreId: assignedCentreId,
       shelterId: assignedShelter,
       status: 'Active'
     };

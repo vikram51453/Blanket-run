@@ -105,10 +105,10 @@ document.addEventListener('DOMContentLoaded', () => {
         requestedQty: req.quantityRequested || a.quantity,
         approvedQty: req.quantityAllocated || a.quantity,
         remainingQty: remaining,
-        volunteerName: del.volunteerName || 'Awaiting Volunteer',
+        volunteerName: del.volunteerName || a.volunteerName || 'Awaiting Volunteer',
         deliveryLocation: req.deliveryLocation || (shelter ? shelter.address : '-'),
         deliveryId: del.id || null,
-        deliveryStatus: del.status || 'PENDING_DISPATCH',
+        deliveryStatus: del.status || a.status || 'Awaiting Centre Confirmation',
         deliveredQty: del.status === 'DELIVERED' ? del.quantity : 0,
         receiptConfirmed: Boolean(del.receiptConfirmed)
       };
@@ -171,6 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
           del2.receiptConfirmed = true;
           del2.receivedQuantity = recQty;
           del2.updatedAt = new Date().toLocaleString('en-IN');
+          const alloc2 = db2.allocations.find(a => a.id === del2.allocationId);
+          if (alloc2) alloc2.status = 'Completed';
           if (req2) {
             req2.quantityReceived = (req2.quantityReceived || 0) + recQty;
             if (req2.quantityReceived >= req2.quantityRequested) req2.status = 'Completed';

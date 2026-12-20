@@ -20,11 +20,44 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'profile', label: 'Profile', icon: 'user' }
   ];
 
+  let preselectedCampaignId = null;
+
   const nav = window.BlanketRunNav.init({
     user,
     navItems,
-    onSectionChange: () => renderAll(),
+    onSectionChange: (sec) => {
+      if (sec !== 'donate' && sec !== 'campaigns') {
+        // Reset preselection only when leaving donate flow if desired, or keep clean
+      }
+      renderAll();
+    },
     onUserUpdated: () => renderAll()
+  });
+
+  function applySelectedCampaignUI(db) {
+    const banner = document.getElementById('selected-campaign-banner');
+    const nameEl = document.getElementById('selected-campaign-name');
+    const groupEl = document.getElementById('don-campaign-group');
+    const cmpSel = document.getElementById('don-campaign');
+    if (!banner || !groupEl || !cmpSel) return;
+
+    if (preselectedCampaignId) {
+      const cmp = db.campaigns.find(c => c.id === preselectedCampaignId);
+      if (cmp) {
+        cmpSel.value = cmp.id;
+        nameEl.textContent = cmp.name;
+        banner.classList.remove('hidden');
+        groupEl.classList.add('hidden');
+        return;
+      }
+    }
+    banner.classList.add('hidden');
+    groupEl.classList.remove('hidden');
+  }
+
+  document.getElementById('change-campaign-btn')?.addEventListener('click', () => {
+    preselectedCampaignId = null;
+    applySelectedCampaignUI(loadDB());
   });
 
   function mapDonorStatus(internalStatus) {
@@ -74,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `).join('') || '<div class="empty-state" style="padding:28px 12px;"><p style="margin:0;">No donations created yet.</p></div>';
 
-    // Campaigns grid (without repeated Donate buttons on every card)
+    // Campaigns grid with Donate Now navigation
     document.getElementById('donor-campaigns-grid').innerHTML = db.campaigns.length
       ? db.campaigns.map(c => {
         const collected = db.donations.filter(d => d.campaignId === c.id && d.status === 'Verified').reduce((s, d) => s + Number(d.quantity || 0), 0);
@@ -91,12 +124,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span>${collected} / ${c.targetBlankets} items</span>
                 <span>${pct}%</span>
               </div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="progress-track mb-4"><div class="progress-fill" style="width:${pct}%"></div></div>
+              ${c.status === 'Active' ? `<button class="btn btn-primary btn-sm" data-donate-cmp="${c.id}">Donate Now</button>` : ''}
             </div>
           </div>
         `;
       }).join('')
       : '<p class="text-muted">No active campaigns available.</p>';
+
+    document.querySelectorAll('[data-donate-cmp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        preselectedCampaignId = btn.dataset.donateCmp;
+        nav.activateSection('donate');
+        applySelectedCampaignUI(loadDB());
+      });
+    });
 
     // Populate donate form selects with clean placeholders
     const cmpSel = document.getElementById('don-campaign');
@@ -109,6 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ctrSel.innerHTML = '<option value="">Select a collection centre</option>' +
         db.centres.filter(c => c.status === 'Active').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
     }
+    applySelectedCampaignUI(db);
 
     // My Donations & History table
     const q = (document.getElementById('donor-search')?.value || '').toLowerCase();
@@ -194,6 +237,8 @@ document.addEventListener('DOMContentLoaded', () => {
     saveDB(db);
     logActivity(`${user.name} (Donor)`, `Created donation ${newId} (${quantity} ${itemType}) for ${ctr.name}`, 'Donation');
     e.target.reset();
+    preselectedCampaignId = null;
+    applySelectedCampaignUI(db);
     toast('Donation Created', `${newId} is now Pending collection at ${ctr.name}.`);
     nav.activateSection('my-donations');
   });

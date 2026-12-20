@@ -33,24 +33,50 @@ document.addEventListener('DOMContentLoaded', () => {
     const activeTasks = myTasks.filter(d => ['CLAIMED', 'PICKED_UP', 'IN_TRANSIT'].includes(d.status));
     const completedTasks = myTasks.filter(d => d.status === 'DELIVERED');
 
-    // Available Tasks
-    renderPaginatedTable({
-      containerId: 'table-vol-available',
-      rows: availableTasks,
-      emptyTitle: 'No available tasks right now',
-      emptyText: 'Open delivery opportunities requested by administrators will appear here.',
-      columns: [
-        { label: 'Task ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
-        { label: 'Collection Centre', render: r => escapeHtml(r.centreName) },
-        { label: 'Shelter & Location', render: r => `<strong>${escapeHtml(r.shelterName)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.shelterAddress || '')}</div>` },
-        { label: 'Qty', render: r => `${r.quantity} items` },
-        { label: 'Status', render: r => statusBadge(r.status) },
-        {
-          label: 'Action',
-          render: r => `<button class="btn btn-primary btn-sm" data-claim-task="${r.id}">Claim Task</button>`
-        }
-      ]
-    });
+    // Available Tasks (Published automatically when Collection Centre approves allocation)
+    const availableContainer = document.getElementById('table-vol-available');
+    if (availableTasks.length === 0) {
+      availableContainer.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon"><i data-lucide="compass"></i></div>
+          <h4>No available tasks right now</h4>
+          <p>Delivery tasks appear here automatically once a collection centre approves an allocation for pickup.</p>
+        </div>
+      `;
+    } else {
+      availableContainer.innerHTML = availableTasks.map(t => {
+        const ctr = db.centres.find(c => c.id === t.centreId) || {};
+        const shl = db.shelters.find(s => s.id === t.shelterId) || {};
+        return `
+          <div style="border:1px solid var(--slate-200);border-radius:12px;padding:18px;margin-bottom:14px;background:var(--white);">
+            <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+              <div>
+                <code>${escapeHtml(t.id)}</code>
+                <span class="text-muted" style="font-size:12.5px;margin-left:8px;">Allocation: <code>${escapeHtml(t.allocationId)}</code></span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${statusBadge(t.status)}
+                <button class="btn btn-primary btn-sm" data-claim-task="${t.id}">Accept Delivery Task</button>
+              </div>
+            </div>
+            <div class="grid-2" style="font-size:13.5px;background:var(--slate-50);padding:12px 14px;border-radius:8px;">
+              <div>
+                <div><strong>Collection Centre:</strong> ${escapeHtml(t.centreName)}</div>
+                <div><strong>Pickup Address:</strong> ${escapeHtml(t.centreAddress || ctr.address || '-')}</div>
+                <div><strong>Hub Contact:</strong> ${escapeHtml(t.centrePhone || ctr.phone || '-')}</div>
+                <div><strong>Pickup Instructions:</strong> ${escapeHtml(t.pickupInstructions || 'Confirm handover with centre manager.')}</div>
+              </div>
+              <div>
+                <div><strong>Shelter Name:</strong> ${escapeHtml(t.shelterName)}</div>
+                <div><strong>Delivery Address:</strong> ${escapeHtml(t.shelterAddress || shl.address || '-')}</div>
+                <div><strong>Shelter Contact:</strong> ${escapeHtml(t.shelterPhone || shl.phone || '-')}</div>
+                <div><strong>Quantity:</strong> <strong>${t.quantity} items</strong></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
     document.querySelectorAll('[data-claim-task]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -65,9 +91,16 @@ document.addEventListener('DOMContentLoaded', () => {
         task.volunteerName = user.name;
         task.status = 'CLAIMED';
         task.updatedAt = new Date().toLocaleString('en-IN');
+
+        const alloc = d.allocations.find(a => a.id === task.allocationId);
+        if (alloc) {
+          alloc.volunteerId = user.id;
+          alloc.volunteerName = user.name;
+        }
+
         saveDB(d);
-        logActivity(`${user.name} (Volunteer)`, `Claimed delivery task ${task.id} (${task.quantity} items)`, 'Delivery');
-        toast('Task Claimed', `You claimed ${task.id}. Review pickup details in My Active Tasks.`);
+        logActivity(`${user.name} (Volunteer)`, `Accepted delivery task ${task.id} (${task.quantity} items)`, 'Delivery');
+        toast('Task Accepted', `You accepted ${task.id}. View pickup details in My Active Tasks.`);
         nav.activateSection('active');
       });
     });
@@ -93,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let actionHtml = '';
         if (t.status === 'CLAIMED') {
-          actionHtml = `<button class="btn btn-royal btn-sm" data-status-step="${t.id}" data-next="PICKED_UP">Mark Picked Up</button>`;
+          actionHtml = `<button class="btn btn-royal btn-sm" data-status-step="${t.id}" data-next="PICKED_UP">Confirm Pickup</button>`;
         } else if (t.status === 'PICKED_UP') {
           actionHtml = `<button class="btn btn-royal btn-sm" data-status-step="${t.id}" data-next="IN_TRANSIT">Mark In Transit</button>`;
         } else if (t.status === 'IN_TRANSIT') {

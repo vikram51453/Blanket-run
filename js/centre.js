@@ -175,12 +175,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const combinedRows = centreAllocations.map(a => {
       const del = db.deliveries.find(d => d.allocationId === a.id) || {};
       const shl = db.shelters.find(s => s.id === a.shelterId) || {};
+      const req = db.requests.find(r => r.id === a.requestId) || {};
       return {
         ...a,
         deliveryId: del.id || '-',
-        volunteerName: del.volunteerName || 'Unassigned',
-        deliveryLocation: shl.address || del.shelterAddress || '-',
-        deliveryStatus: del.status || 'PENDING_DISPATCH',
+        volunteerName: del.volunteerName || a.volunteerName || 'Unassigned',
+        deliveryLocation: req.deliveryLocation || shl.address || del.shelterAddress || '-',
+        deliveryStatus: del.status || 'Not Published',
         pickupConfirmed: Boolean(del.pickupConfirmed)
       };
     });
@@ -189,25 +190,33 @@ document.addEventListener('DOMContentLoaded', () => {
       containerId: 'table-centre-alloc-pickup',
       rows: combinedRows,
       emptyTitle: 'No allocations or pickups yet',
-      emptyText: 'Allocations assigned from your centre will appear here for pickup preparation and handover.',
+      emptyText: 'Allocations assigned from your centre by Admin will appear here for approval and pickup handover.',
       columns: [
         { label: 'Allocation ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
         { label: 'Shelter & Location', render: r => `<strong>${escapeHtml(r.shelterName)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.deliveryLocation)}</div>` },
-        { label: 'Item & Qty', render: r => `${r.quantity} × ${escapeHtml(r.itemType || 'Blankets')}` },
-        { label: 'Date', render: r => escapeHtml(r.createdAt) },
+        { label: 'Quantity', render: r => `${r.quantity} × ${escapeHtml(r.itemType || 'Blankets')}` },
+        { label: 'Allocation Date', render: r => escapeHtml(r.createdAt) },
         { label: 'Volunteer', render: r => escapeHtml(r.volunteerName) },
-        { label: 'Pickup / Delivery Status', render: r => `${statusBadge(r.pickupStatus || 'Prepared')} ${statusBadge(r.deliveryStatus)}` },
+        { label: 'Status', render: r => `${statusBadge(r.status)} ${r.deliveryId !== '-' ? statusBadge(r.deliveryStatus) : ''}` },
         {
           label: 'Actions',
           render: r => {
+            if (r.status === 'Rejected') {
+              return `<span class="text-danger" style="font-size:12px;">Rejected${r.rejectionReason ? ': ' + escapeHtml(r.rejectionReason) : ''}</span>`;
+            }
+            if (r.status === 'Awaiting Centre Confirmation') {
+              return `
+                <div class="flex gap-2 flex-wrap">
+                  <button class="btn btn-success btn-sm" data-approve-alloc="${r.id}">Approve &amp; Prepare for Pickup</button>
+                  <button class="btn btn-danger btn-sm" data-reject-alloc="${r.id}">Reject</button>
+                </div>
+              `;
+            }
             if (r.handoverConfirmed || r.pickupConfirmed) {
               return `<span class="badge badge-success">Handover Confirmed</span>`;
             }
             if (r.deliveryStatus === 'CLAIMED') {
               return `<button class="btn btn-primary btn-sm" data-handover="${r.id}">Confirm Physical Handover</button>`;
-            }
-            if (r.pickupStatus !== 'Ready for Pickup') {
-              return `<button class="btn btn-outline btn-sm" data-prepare="${r.id}">Prepare Pickup</button>`;
             }
             return `<button class="btn btn-outline btn-sm" data-view-alloc="${r.id}">View Details</button>`;
           }
@@ -215,17 +224,106 @@ document.addEventListener('DOMContentLoaded', () => {
       ]
     });
 
-    document.querySelectorAll('[data-prepare]').forEach(btn => {
+    document.querySelectorAll('[data-approve-alloc]').forEach(btn => {
       btn.addEventListener('click', () => {
+        const allocId = btn.dataset.approveAlloc;
         const d = loadDB();
-        const alloc = d.allocations.find(x => x.id === btn.dataset.prepare && x.centreId === centre.id);
-        if (alloc) {
-          alloc.pickupStatus = 'Ready for Pickup';
-          saveDB(d);
-          logActivity(`${user.name} (${centre.name})`, `Prepared ${alloc.id} for volunteer pickup`, 'Pickup');
-          toast('Pickup Prepared', `${alloc.id} is ready for volunteer handover.`);
-          renderAll();
+        const alloc = d.allocations.find(x => x.id === allocId && x.centreId === centre.id);
+        const ctr = d.centres.find(c => c.id === centre.id);
+        if (!alloc || !ctr) return;
+        if (alloc.status !== 'Awaiting Centre Confirmation') return;
+
+        alloc.status = 'Ready for Pickup';
+        alloc.pickupStatus = 'Ready for Pickup';
+        alloc.centreApproved = true;
+
+        // Automatically create ONE volunteer delivery task if not already created
+        if (!d.deliveries.some(del => del.allocationId === alloc.id)) {
+          const shl = d.shelters.find(s => s.id === alloc.shelterId) || {};
+          const req = d.requests.find(r => r.id === alloc.requestId) || {};
+          const today = new Date().toISOString().slice(0, 10);
+          d.deliveries.unshift({
+            id: generateId('TASK'),
+            allocationId: alloc.id,
+            requestId: alloc.requestId,
+            centreId: ctr.id,
+            centreName: ctr.name,
+            centreAddress: ctr.address,
+            centrePhone: ctr.phone || '',
+            shelterId: alloc.shelterId,
+            shelterName: alloc.shelterName,
+            shelterAddress: req.deliveryLocation || shl.address || '',
+            shelterPhone: shl.phone || '',
+            quantity: alloc.quantity,
+            pickupInstructions: 'Confirm physical handover with collection centre manager on arrival.',
+            volunteerId: null,
+            volunteerName: null,
+            volunteerRequested: true,
+            pickupConfirmed: false,
+            receiptConfirmed: false,
+            status: 'AVAILABLE',
+            proofNotes: '',
+            createdDate: today,
+            updatedAt: new Date().toLocaleString('en-IN')
+          });
         }
+
+        saveDB(d);
+        logActivity(`${user.name} (${ctr.name})`, `Approved ${alloc.id} for pickup; volunteer task published as AVAILABLE`, 'Pickup');
+        toast('Approved & Published', `${alloc.id} is Ready for Pickup and visible in Volunteer Available Tasks.`);
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('[data-reject-alloc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const allocId = btn.dataset.rejectAlloc;
+        openModal({
+          title: 'Reject Allocation',
+          size: '460px',
+          bodyHtml: `
+            <div class="form-group">
+              <label class="form-label" for="alloc-reject-reason">Rejection Reason *</label>
+              <textarea class="form-control" id="alloc-reject-reason" rows="3" placeholder="Enter reason for rejecting this allocation"></textarea>
+            </div>
+          `,
+          footerHtml: `<button class="btn btn-outline" id="m-cancel">Cancel</button><button class="btn btn-danger" id="m-reject-confirm">Reject Allocation</button>`
+        });
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('m-reject-confirm').onclick = () => {
+          const reason = document.getElementById('alloc-reject-reason').value.trim();
+          if (!reason) return toast('Reason Required', 'Please enter a rejection reason.', 'danger');
+          const d = loadDB();
+          const alloc = d.allocations.find(x => x.id === allocId && x.centreId === centre.id);
+          const ctr = d.centres.find(c => c.id === centre.id);
+          const req = d.requests.find(r => r.id === (alloc ? alloc.requestId : ''));
+          if (!alloc || !ctr) return;
+
+          alloc.status = 'Rejected';
+          alloc.pickupStatus = 'Rejected';
+          alloc.rejectionReason = reason;
+          ctr.reservedStock = Math.max(0, (ctr.reservedStock || 0) - alloc.quantity);
+          ctr.availableStock = (ctr.availableStock || 0) + alloc.quantity;
+          if (req) {
+            req.quantityAllocated = Math.max(0, (req.quantityAllocated || 0) - alloc.quantity);
+            req.status = req.quantityAllocated > 0 ? 'Partially Allocated' : 'Pending Approval';
+          }
+          d.inventoryLogs.unshift({
+            id: generateId('INV'),
+            centreId: ctr.id,
+            centreName: ctr.name,
+            type: 'Allocation Rejected (Released)',
+            quantityChange: `+${alloc.quantity} avail / -${alloc.quantity} res`,
+            reference: `${alloc.id} (${reason})`,
+            date: new Date().toISOString().slice(0, 10)
+          });
+
+          saveDB(d);
+          logActivity(`${user.name} (${ctr.name})`, `Rejected allocation ${alloc.id}: ${reason}`, 'Allocation');
+          closeModal();
+          toast('Allocation Rejected', `${alloc.id} rejected and reserved stock released.`, 'warning');
+          renderAll();
+        };
       });
     });
 
