@@ -5,7 +5,7 @@
  */
 
 window.BlanketRunAuth = (function () {
-  const SESSION_KEY = 'blanket_run_session_v2';
+  const SESSION_KEY = 'blanket_run_session_v3';
 
   const ROLE_ROUTES = {
     admin: 'dashboards/admin.html',
@@ -20,10 +20,13 @@ window.BlanketRunAuth = (function () {
       const raw = localStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       const sessionUser = JSON.parse(raw);
-      // Sync with latest user record from store
       const db = window.BlanketRunApp.loadDB();
       const fresh = db.users.find(u => u.id === sessionUser.id);
       if (!fresh || fresh.status === 'Inactive') return null;
+      if (fresh.role === 'centre') {
+        const ctr = db.centres.find(c => c.id === fresh.centreId);
+        if (!ctr || ctr.status !== 'Active') return null;
+      }
       return fresh;
     } catch {
       return null;
@@ -43,6 +46,12 @@ window.BlanketRunAuth = (function () {
     }
     if (user.status === 'Inactive') {
       return { ok: false, error: 'This account has been deactivated. Contact an administrator.' };
+    }
+    if (user.role === 'centre') {
+      const ctr = db.centres.find(c => c.id === user.centreId);
+      if (!ctr || ctr.status !== 'Active') {
+        return { ok: false, error: 'The associated collection centre is inactive or has been removed.' };
+      }
     }
     if (user.password !== password) {
       return { ok: false, error: 'Incorrect password. Please try again.' };

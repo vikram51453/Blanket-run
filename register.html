@@ -25,7 +25,7 @@
         <span class="hero-badge">Join the Network</span>
         <h1 style="color:#fff;font-size:36px;margin-bottom:14px;">Start Making Every Life Warmer.</h1>
         <p style="color:#cbd5e1;font-size:15.5px;max-width:420px;">
-          Create your account as a Donor, Volunteer, Shelter Coordinator, or register an independent Collection Centre.
+          Create your account as a Donor, Volunteer, Shelter Coordinator, or Collection Centre Manager.
         </p>
       </div>
       <div style="font-size:13px;color:#94a3b8;">
@@ -34,87 +34,17 @@
     </aside>
 
     <main class="auth-form-panel">
-      <div class="auth-card" style="max-width:540px;">
+      <div class="auth-card" style="max-width:560px;">
         <div class="flex items-center justify-between mb-4">
           <a href="index.html" class="text-muted" style="font-size:13px;">← Back to Home</a>
         </div>
 
         <h2 style="font-size:24px;margin-bottom:6px;">Create your account</h2>
-        <p class="text-muted mb-6" style="font-size:14px;">Select your role to get started.</p>
+        <p class="text-muted mb-6" style="font-size:14px;">Select your account type to get started.</p>
 
         <form id="register-form" novalidate>
-          <div class="form-grid">
-            <div class="form-group full-width">
-              <label class="form-label" for="reg-role">Role <span class="required">*</span></label>
-              <select class="form-control" id="reg-role" required>
-                <option value="">Select a role</option>
-                <option value="donor">Donor — Donate blankets &amp; winter wear</option>
-                <option value="volunteer">Volunteer — Deliver items to shelters</option>
-                <option value="shelter">Shelter Coordinator — Request &amp; receive stock</option>
-                <option value="centre">Collection Centre — Register a new Collection Centre</option>
-              </select>
-            </div>
-
-            <!-- Collection Centre Specific Fields -->
-            <div class="form-group full-width hidden" id="reg-centre-name-wrap">
-              <label class="form-label" for="reg-centre-name">Collection Centre Name <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-centre-name" placeholder="Enter collection centre name" />
-            </div>
-
-            <div class="form-group full-width">
-              <label class="form-label" for="reg-name" id="reg-name-label">Full Name <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-name" placeholder="Enter full name" required />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="reg-email">Email Address <span class="required">*</span></label>
-              <input class="form-control" type="email" id="reg-email" placeholder="Enter email address" required />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="reg-phone">Phone Number <span class="required" id="reg-phone-req" style="display:none;">*</span></label>
-              <input class="form-control" type="tel" id="reg-phone" placeholder="Enter phone number" />
-            </div>
-
-            <div class="form-group full-width hidden" id="reg-centre-addr-wrap">
-              <label class="form-label" for="reg-centre-address">Complete Address <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-centre-address" placeholder="Enter complete street address" />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="reg-city">City <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-city" placeholder="Enter city" required />
-            </div>
-
-            <div class="form-group hidden" id="reg-centre-state-wrap">
-              <label class="form-label" for="reg-centre-state">State <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-centre-state" placeholder="Enter state" />
-            </div>
-
-            <div class="form-group hidden" id="reg-centre-pin-wrap">
-              <label class="form-label" for="reg-centre-pin">PIN Code <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-centre-pin" placeholder="Enter PIN code" />
-            </div>
-
-            <div class="form-group hidden" id="reg-centre-cap-wrap">
-              <label class="form-label" for="reg-centre-capacity">Total Storage Capacity <span class="required">*</span></label>
-              <input class="form-control" type="number" id="reg-centre-capacity" min="1" placeholder="Enter storage capacity" />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="reg-password">Password <span class="required">*</span></label>
-              <input class="form-control" type="password" id="reg-password" placeholder="Minimum 6 characters" required />
-            </div>
-
-            <div class="form-group hidden" id="reg-confirm-wrap">
-              <label class="form-label" for="reg-confirm-password">Confirm Password <span class="required">*</span></label>
-              <input class="form-control" type="password" id="reg-confirm-password" placeholder="Re-enter password" />
-            </div>
-          </div>
-
-          <div id="reg-error" class="form-error mt-3 mb-3"></div>
-
-          <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+          <div id="public-reg-fields"></div>
+          <button type="submit" class="btn btn-primary mt-4" style="width:100%;">Create Account</button>
         </form>
 
         <p class="text-muted mt-6" style="text-align:center;font-size:13.5px;">
@@ -128,88 +58,30 @@
   <script src="js/mock-data.js"></script>
   <script src="js/app.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/registration.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.BlanketRunApp.refreshIcons();
 
       const params = new URLSearchParams(window.location.search);
-      const roleParam = params.get('role');
-      const roleSelect = document.getElementById('reg-role');
+      const typeParam = params.get('role') || '';
+      const fieldsContainer = document.getElementById('public-reg-fields');
 
-      const centreOnlyIds = [
-        'reg-centre-name-wrap',
-        'reg-centre-addr-wrap',
-        'reg-centre-state-wrap',
-        'reg-centre-pin-wrap',
-        'reg-centre-cap-wrap',
-        'reg-confirm-wrap'
-      ];
-
-      function toggleCentreFields() {
-        const isCentre = roleSelect.value === 'centre';
-        centreOnlyIds.forEach(id => {
-          document.getElementById(id).classList.toggle('hidden', !isCentre);
-        });
-        document.getElementById('reg-name-label').innerHTML = isCentre
-          ? 'Manager Name <span class="required">*</span>'
-          : 'Full Name <span class="required">*</span>';
-        document.getElementById('reg-name').placeholder = isCentre ? 'Enter manager name' : 'Enter full name';
-        document.getElementById('reg-phone-req').style.display = isCentre ? 'inline' : 'none';
-      }
-
-      if (roleParam && [...roleSelect.options].some(o => o.value === roleParam)) {
-        roleSelect.value = roleParam;
-      }
-      toggleCentreFields();
-      roleSelect.addEventListener('change', toggleCentreFields);
+      window.BlanketRunRegistration.mount({
+        container: fieldsContainer,
+        initialType: ['donor', 'volunteer', 'shelter', 'centre'].includes(typeParam) ? typeParam : '',
+        lockType: false
+      });
 
       document.getElementById('register-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const err = document.getElementById('reg-error');
-        err.textContent = '';
-
-        const role = roleSelect.value;
-        const name = document.getElementById('reg-name').value.trim();
-        const email = document.getElementById('reg-email').value.trim();
-        const phone = document.getElementById('reg-phone').value.trim();
-        const city = document.getElementById('reg-city').value.trim();
-        const password = document.getElementById('reg-password').value;
-
-        if (!role) {
-          err.textContent = 'Please select a role.';
-          return;
+        const res = window.BlanketRunRegistration.submit({
+          container: fieldsContainer,
+          autoLogin: true
+        });
+        if (res.ok) {
+          window.location.href = res.redirect;
         }
-        if (!name || !email || !city || password.length < 6) {
-          err.textContent = 'Please complete all required fields (password min. 6 characters).';
-          return;
-        }
-
-        let centreDetails = null;
-        if (role === 'centre') {
-          const centreName = document.getElementById('reg-centre-name').value.trim();
-          const address = document.getElementById('reg-centre-address').value.trim();
-          const state = document.getElementById('reg-centre-state').value.trim();
-          const pinCode = document.getElementById('reg-centre-pin').value.trim();
-          const capacity = parseInt(document.getElementById('reg-centre-capacity').value, 10);
-          const confirmPassword = document.getElementById('reg-confirm-password').value;
-
-          if (!centreName || !phone || !address || !state || !pinCode || !capacity || capacity <= 0) {
-            err.textContent = 'Please fill in all Collection Centre registration fields.';
-            return;
-          }
-          if (password !== confirmPassword) {
-            err.textContent = 'Password and Confirm Password do not match.';
-            return;
-          }
-          centreDetails = { centreName, address, state, pinCode, capacity };
-        }
-
-        const res = window.BlanketRunAuth.register({ name, email, password, role, city, phone, centreDetails });
-        if (!res.ok) {
-          err.textContent = res.error;
-          return;
-        }
-        window.location.href = res.redirect;
       });
     });
   </script>

@@ -62,7 +62,7 @@ window.BlanketRunNav = (function () {
         </div>
         <div class="account-dropdown-meta">
           <div class="flex justify-between items-center">
-            <span class="text-muted">Role</span>
+            <span class="text-muted">Account Type</span>
             <strong>${escapeHtml(currentUser.roleLabel)}</strong>
           </div>
           <div class="flex justify-between items-center">
@@ -121,7 +121,7 @@ window.BlanketRunNav = (function () {
               <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
                 <div><strong>Full Name:</strong> ${escapeHtml(currentUser.name)}</div>
                 <div><strong>Email:</strong> ${escapeHtml(currentUser.email)}</div>
-                <div><strong>Role:</strong> ${escapeHtml(currentUser.roleLabel)}</div>
+                <div><strong>Account Type:</strong> ${escapeHtml(currentUser.roleLabel)}</div>
                 <div><strong>Status:</strong> ${statusBadge(currentUser.status)}</div>
                 <div><strong>City:</strong> ${escapeHtml(currentUser.city || 'Not set')}</div>
                 <div><strong>Phone:</strong> ${escapeHtml(currentUser.phone || 'Not set')}</div>

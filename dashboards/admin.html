@@ -113,7 +113,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">User Management</div>
-                <div class="card-subtitle">Manage platform accounts across all five roles</div>
+                <div class="card-subtitle">Manage platform accounts across all account types</div>
               </div>
               <button class="btn btn-primary btn-sm" id="btn-new-user">+ Add User</button>
             </div>
@@ -122,15 +122,15 @@
                 <div class="toolbar-filters">
                   <div class="search-input-wrap">
                     <i data-lucide="search"></i>
-                    <input type="text" class="form-control" id="search-users" placeholder="Search name or email..." />
+                    <input type="text" class="form-control" id="search-users" placeholder="Search name, email, or account type..." />
                   </div>
                   <select class="form-control" id="filter-user-role" style="width:auto;">
-                    <option value="">All Roles</option>
+                    <option value="">All Account Types</option>
                     <option value="admin">Admin</option>
                     <option value="donor">Donor</option>
-                    <option value="centre">Collection Centre Manager</option>
-                    <option value="shelter">Shelter Coordinator</option>
                     <option value="volunteer">Volunteer</option>
+                    <option value="shelter">Shelter Coordinator</option>
+                    <option value="centre">Collection Centre Manager</option>
                   </select>
                 </div>
               </div>
@@ -400,6 +400,7 @@
   <script src="../js/mock-data.js"></script>
   <script src="../js/app.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/registration.js"></script>
   <script src="../js/navigation.js"></script>
   <script src="../js/charts.js"></script>
   <script src="../js/admin.js"></script>

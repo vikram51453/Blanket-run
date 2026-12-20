@@ -134,15 +134,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const roleFilter = document.getElementById('filter-user-role')?.value || '';
     const rows = db.users.filter(u =>
       (!roleFilter || u.role === roleFilter) &&
-      (u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+      (u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.roleLabel || '').toLowerCase().includes(q))
     );
     renderPaginatedTable({
       containerId: 'table-users',
       rows,
+      emptyTitle: 'No users found',
+      emptyText: 'Use Add User to create a new account or adjust your filters.',
       columns: [
         { label: 'Name', sortKey: 'name', render: r => `<strong>${escapeHtml(r.name)}</strong>` },
         { label: 'Email', sortKey: 'email', render: r => escapeHtml(r.email) },
-        { label: 'Role', sortKey: 'roleLabel', render: r => `<span class="badge badge-info">${escapeHtml(r.roleLabel)}</span>` },
+        { label: 'Account Type', sortKey: 'roleLabel', render: r => `<span class="badge badge-info">${escapeHtml(r.roleLabel)}</span>` },
         { label: 'City', sortKey: 'city', render: r => escapeHtml(r.city || '-') },
         { label: 'Status', sortKey: 'status', render: r => statusBadge(r.status) },
         {
@@ -174,9 +176,9 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmDialog({
           title: 'Remove User',
           message: hasHistory
-            ? `User "${target.name}" (${target.roleLabel}) has associated operational records. Deactivate this account to preserve history?`
-            : `Permanently remove "${target.name}" (${target.roleLabel}) from the platform?`,
-          confirmText: hasHistory ? 'Deactivate User' : 'Remove User',
+            ? `User "${target.name}" (Account Type: ${target.roleLabel}) has associated operational records. Deactivate this account to preserve history?`
+            : `Permanently remove "${target.name}" (Account Type: ${target.roleLabel}) from the platform?`,
+          confirmText: hasHistory ? 'Deactivate User' : 'Confirm Removal',
           confirmClass: 'btn-danger',
           onConfirm: () => {
             const db2 = loadDB();
@@ -184,11 +186,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (idx === -1) return;
             if (hasHistory) {
               db2.users[idx].status = 'Inactive';
-              logActivity(`${user.name} (Admin)`, `Deactivated user ${target.name} (${target.roleLabel})`, 'User');
+              logActivity(`${user.name} (Admin)`, `Deactivated user ${target.name} (${target.roleLabel})`, 'Account');
               toast('User Deactivated', `${target.name} has been deactivated and history preserved.`);
             } else {
               db2.users.splice(idx, 1);
-              logActivity(`${user.name} (Admin)`, `Removed user ${target.name} (${target.roleLabel})`, 'User');
+              logActivity(`${user.name} (Admin)`, `Removed user ${target.name} (${target.roleLabel})`, 'Account');
               toast('User Removed', `${target.name} has been removed.`);
             }
             saveDB(db2);
@@ -203,8 +205,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPaginatedTable({
       containerId: 'table-centres',
       rows: db.centres,
+      emptyTitle: 'No collection centres registered yet',
+      emptyText: 'Click Add Centre to register a collection centre and manager account.',
       columns: [
-        { label: 'Centre', sortKey: 'name', render: r => `<strong>${escapeHtml(r.name)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.address)}</div>` },
+        { label: 'Centre', sortKey: 'name', render: r => `<code>${escapeHtml(r.id)}</code> <strong>${escapeHtml(r.name)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.address)}</div>` },
         { label: 'Manager', render: r => escapeHtml(r.managerName || 'Unassigned') },
         { label: 'Available / Capacity', sortKey: 'availableStock', render: r => `<strong>${r.availableStock || 0}</strong> / ${r.capacity}` },
         { label: 'Reserved', sortKey: 'reservedStock', render: r => `${r.reservedStock || 0}` },
@@ -230,6 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
           title: c.name,
           bodyHtml: `
             <div style="display:flex;flex-direction:column;gap:10px;font-size:14px;">
+              <div><strong>Centre ID:</strong> <code>${escapeHtml(c.id)}</code></div>
               <div><strong>City / District:</strong> ${escapeHtml(c.city)}</div>
               <div><strong>Address:</strong> ${escapeHtml(c.address)}</div>
               <div><strong>Manager:</strong> ${escapeHtml(c.managerName || 'Unassigned')}</div>
@@ -274,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const address = document.getElementById('e-c-addr').value.trim();
           const capacity = parseInt(document.getElementById('e-c-cap').value, 10);
           const status = document.getElementById('e-c-status').value;
-          if (!name || !city || !capacity || capacity < (c.availableStock + c.reservedStock)) {
+          if (!name || !city || !capacity || capacity < ((c.availableStock || 0) + (c.reservedStock || 0))) {
             return toast('Validation Error', 'Capacity must be valid and not less than current occupied stock.', 'danger');
           }
           const d = loadDB();
@@ -298,7 +303,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const ctrId = btn.dataset.removeCtr;
         const d = loadDB();
         const ctr = d.centres.find(c => c.id === ctrId);
-        if (!ctr) return;
+        if (!ctr) {
+          toast('Removal Failed', 'Collection centre record could not be found.', 'danger');
+          return;
+        }
 
         const hasActiveOps =
           (ctr.availableStock || 0) > 0 ||
@@ -310,25 +318,39 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmDialog({
           title: 'Remove Collection Centre',
           message: hasActiveOps
-            ? `"${ctr.name}" has existing inventory, donations, or allocations. Deactivate this centre safely instead of deleting to prevent orphaning operational records?`
-            : `Permanently remove "${ctr.name}" from the platform?`,
-          confirmText: hasActiveOps ? 'Deactivate Centre' : 'Remove Centre',
+            ? `Warning: "${ctr.name}" (${ctr.id}) has active inventory, allocations, or historical records. Safely deactivate this centre instead of deleting so historical records are preserved?`
+            : `Remove "${ctr.name}" (${ctr.id}) from active collection centres? Associated manager login access will be disabled.`,
+          confirmText: 'Confirm Removal',
           confirmClass: 'btn-danger',
           onConfirm: () => {
-            const db2 = loadDB();
-            const idx = db2.centres.findIndex(c => c.id === ctrId);
-            if (idx === -1) return;
-            if (hasActiveOps) {
-              db2.centres[idx].status = 'Inactive';
-              logActivity(`${user.name} (Admin)`, `Deactivated collection centre ${ctr.name}`, 'Centre');
-              toast('Centre Deactivated', `${ctr.name} marked Inactive; existing inventory & records preserved.`);
-            } else {
-              db2.centres.splice(idx, 1);
-              logActivity(`${user.name} (Admin)`, `Removed collection centre ${ctr.name}`, 'Centre');
-              toast('Centre Removed', `${ctr.name} has been removed.`);
+            try {
+              const db2 = loadDB();
+              const idx = db2.centres.findIndex(c => c.id === ctrId);
+              if (idx === -1) {
+                toast('Removal Failed', 'Collection centre was already removed.', 'danger');
+                return;
+              }
+              if (hasActiveOps) {
+                db2.centres[idx].status = 'Inactive';
+                db2.users.forEach(u => {
+                  if (u.centreId === ctrId) u.status = 'Inactive';
+                });
+                logActivity(`${user.name} (Admin)`, `Safely deactivated collection centre ${ctr.name} (${ctr.id})`, 'Centre');
+                toast('Centre Deactivated', `${ctr.name} (${ctr.id}) deactivated. Manager login disabled and history preserved.`);
+              } else {
+                db2.centres.splice(idx, 1);
+                db2.users.forEach(u => {
+                  if (u.centreId === ctrId) u.status = 'Inactive';
+                });
+                logActivity(`${user.name} (Admin)`, `Removed collection centre ${ctr.name} (${ctr.id})`, 'Centre');
+                toast('Centre Removed', `${ctr.name} (${ctr.id}) has been removed.`);
+              }
+              saveDB(db2);
+              renderAll();
+            } catch (err) {
+              console.error('Failed to remove centre:', err);
+              toast('Removal Failed', 'An unexpected error occurred while removing the centre.', 'danger');
             }
-            saveDB(db2);
-            renderAll();
           }
         });
       });
@@ -339,8 +361,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPaginatedTable({
       containerId: 'table-shelters',
       rows: db.shelters,
+      emptyTitle: 'No shelters registered yet',
+      emptyText: 'Click Add Shelter to register a shelter and coordinator account.',
       columns: [
-        { label: 'Shelter', sortKey: 'name', render: r => `<strong>${escapeHtml(r.name)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.address)}</div>` },
+        { label: 'Shelter', sortKey: 'name', render: r => `<code>${escapeHtml(r.id)}</code> <strong>${escapeHtml(r.name)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.address)}</div>` },
         { label: 'Coordinator', render: r => escapeHtml(r.coordinatorName || '-') },
         { label: 'Occupancy', render: r => `${r.occupancy || 0} / ${r.capacity} residents` },
         { label: 'City / District', sortKey: 'city', render: r => escapeHtml(r.city) },
@@ -359,7 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPaginatedTable({
       containerId: 'table-donations',
       rows,
-      emptyTitle: 'No donations yet',
+      emptyTitle: 'No donations available',
       emptyText: 'Donor submissions will appear here for verification.',
       columns: [
         { label: 'ID', sortKey: 'id', render: r => `<code>${escapeHtml(r.id)}</code>` },
@@ -447,13 +471,13 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `;
       }).join('')
-      : '<p class="text-muted">No collection centres configured.</p>';
+      : '<p class="text-muted">No collection centres registered yet.</p>';
 
     renderPaginatedTable({
       containerId: 'table-inventory-logs',
       rows: db.inventoryLogs,
       pageSize: 5,
-      emptyTitle: 'No inventory movements yet',
+      emptyTitle: 'No inventory records available',
       emptyText: 'Verified donations and allocations will log stock movements here.',
       columns: [
         { label: 'Date', sortKey: 'date', render: r => escapeHtml(r.date) },
@@ -543,8 +567,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPaginatedTable({
       containerId: 'table-deliveries',
       rows: db.deliveries,
-      emptyTitle: 'No delivery tasks yet',
-      emptyText: 'Delivery tasks are generated when stock is allocated to a shelter.',
+      emptyTitle: 'No delivery tasks available',
+      emptyText: 'Delivery tasks will appear here once collection centres approve allocations.',
       columns: [
         { label: 'Task ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
         { label: 'Route', render: r => `${escapeHtml(r.centreName)} → <strong>${escapeHtml(r.shelterName)}</strong>` },
@@ -824,123 +848,60 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   });
 
-  document.getElementById('btn-new-user')?.addEventListener('click', () => {
-    const db = loadDB();
+  function openSharedRegistrationModal({ title, initialType, lockType, submitLabel, successTitle }) {
     openModal({
-      title: 'Add User',
-      bodyHtml: `
-        <div class="form-group mb-3"><label class="form-label">Full Name *</label><input class="form-control" id="m-u-name" placeholder="Enter full name" /></div>
-        <div class="form-group mb-3"><label class="form-label">Email *</label><input type="email" class="form-control" id="m-u-email" placeholder="Enter email address" /></div>
-        <div class="form-group mb-3"><label class="form-label">Role *</label>
-          <select class="form-control" id="m-u-role">
-            <option value="">Select a role</option>
-            <option value="donor">Donor</option>
-            <option value="volunteer">Volunteer</option>
-            <option value="shelter">Shelter Coordinator</option>
-            <option value="centre">Collection Centre Manager</option>
-          </select>
-        </div>
-        <div class="form-group mb-3 hidden" id="m-u-ctr-wrap">
-          <label class="form-label">Assign Collection Centre *</label>
-          <select class="form-control" id="m-u-ctr">
-            <option value="">Select a collection centre</option>
-            ${db.centres.filter(c => c.status === 'Active').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group"><label class="form-label">City / District *</label><input class="form-control" id="m-u-city" placeholder="Enter city or district" /></div>
-      `,
-      footerHtml: `<button class="btn btn-outline" id="m-cancel">Cancel</button><button class="btn btn-primary" id="m-save">Add User</button>`
+      title,
+      size: '580px',
+      bodyHtml: `<div id="admin-shared-reg-container"></div>`,
+      footerHtml: `<button class="btn btn-outline" id="m-cancel">Cancel</button><button class="btn btn-primary" id="m-save">${escapeHtml(submitLabel)}</button>`
     });
-    document.getElementById('m-u-role').addEventListener('change', (e) => {
-      document.getElementById('m-u-ctr-wrap').classList.toggle('hidden', e.target.value !== 'centre');
-    });
+
+    const container = document.getElementById('admin-shared-reg-container');
+    window.BlanketRunRegistration.mount({ container, initialType, lockType });
+
     document.getElementById('m-cancel').onclick = closeModal;
     document.getElementById('m-save').onclick = () => {
-      const name = document.getElementById('m-u-name').value.trim();
-      const email = document.getElementById('m-u-email').value.trim();
-      const role = document.getElementById('m-u-role').value;
-      const city = document.getElementById('m-u-city').value.trim();
-      const centreId = document.getElementById('m-u-ctr').value;
-      if (!name || !email || !role || !city) return toast('Validation Error', 'All required fields must be filled.', 'danger');
-      if (role === 'centre' && !centreId) return toast('Validation Error', 'Please assign a collection centre.', 'danger');
-      const res = window.BlanketRunAuth.register({ name, email, password: 'password123', role, city, phone: '', centreId });
-      if (!res.ok) return toast('Error', res.error, 'danger');
-      closeModal();
-      toast('User Added', `${name} added to platform.`);
-      renderAll();
+      const res = window.BlanketRunRegistration.submit({
+        container,
+        autoLogin: false,
+        actorLabel: `${user.name} (Admin)`
+      });
+      if (res.ok) {
+        closeModal();
+        toast(successTitle, `${res.user.name} (${res.user.roleLabel}) created and set to Active.`);
+        renderAll();
+      }
     };
+  }
+
+  document.getElementById('btn-new-user')?.addEventListener('click', () => {
+    openSharedRegistrationModal({
+      title: 'Create User',
+      initialType: '',
+      lockType: false,
+      submitLabel: 'Create User',
+      successTitle: 'User Created'
+    });
   });
 
   document.getElementById('btn-new-centre')?.addEventListener('click', () => {
-    openModal({
+    openSharedRegistrationModal({
       title: 'Add Collection Centre',
-      bodyHtml: `
-        <div class="form-group mb-3"><label class="form-label">Centre Name *</label><input class="form-control" id="m-c-name" placeholder="Enter collection centre name" /></div>
-        <div class="form-group mb-3"><label class="form-label">City / District *</label><input class="form-control" id="m-c-city" placeholder="Enter city or district" /></div>
-        <div class="form-group mb-3"><label class="form-label">Address *</label><input class="form-control" id="m-c-addr" placeholder="Enter street address" /></div>
-        <div class="form-group"><label class="form-label">Total Capacity *</label><input type="number" class="form-control" id="m-c-cap" min="1" placeholder="Enter capacity" /></div>
-      `,
-      footerHtml: `<button class="btn btn-outline" id="m-cancel">Cancel</button><button class="btn btn-primary" id="m-save">Save Centre</button>`
+      initialType: 'centre',
+      lockType: true,
+      submitLabel: 'Create Collection Centre',
+      successTitle: 'Collection Centre Created'
     });
-    document.getElementById('m-cancel').onclick = closeModal;
-    document.getElementById('m-save').onclick = () => {
-      const name = document.getElementById('m-c-name').value.trim();
-      const city = document.getElementById('m-c-city').value.trim();
-      const address = document.getElementById('m-c-addr').value.trim();
-      const capacity = parseInt(document.getElementById('m-c-cap').value, 10);
-      if (!name || !city || !address || !capacity) return toast('Validation Error', 'All fields are required.', 'danger');
-      const d = loadDB();
-      d.centres.push({
-        id: generateId('CTR'),
-        name,
-        city,
-        address,
-        phone: '',
-        hours: '09:00 AM - 07:00 PM',
-        managerName: 'Unassigned',
-        capacity,
-        availableStock: 0,
-        availableBlankets: 0,
-        availableJackets: 0,
-        reservedStock: 0,
-        status: 'Active'
-      });
-      saveDB(d);
-      logActivity(`${user.name} (Admin)`, `Added collection centre ${name}`, 'Centre');
-      closeModal();
-      toast('Centre Added', `${name} created.`);
-      renderAll();
-    };
   });
 
   document.getElementById('btn-new-shelter')?.addEventListener('click', () => {
-    openModal({
+    openSharedRegistrationModal({
       title: 'Add Partner Shelter',
-      bodyHtml: `
-        <div class="form-group mb-3"><label class="form-label">Shelter Name *</label><input class="form-control" id="m-s-name" placeholder="Enter shelter name" /></div>
-        <div class="form-group mb-3"><label class="form-label">City / District *</label><input class="form-control" id="m-s-city" placeholder="Enter city or district" /></div>
-        <div class="form-group mb-3"><label class="form-label">Address *</label><input class="form-control" id="m-s-addr" placeholder="Enter delivery address" /></div>
-        <div class="form-group mb-3"><label class="form-label">Coordinator *</label><input class="form-control" id="m-s-coord" placeholder="Enter coordinator name" /></div>
-        <div class="form-group"><label class="form-label">Capacity *</label><input type="number" class="form-control" id="m-s-cap" min="1" placeholder="Enter resident capacity" /></div>
-      `,
-      footerHtml: `<button class="btn btn-outline" id="m-cancel">Cancel</button><button class="btn btn-primary" id="m-save">Save Shelter</button>`
+      initialType: 'shelter',
+      lockType: true,
+      submitLabel: 'Create Shelter',
+      successTitle: 'Shelter Created'
     });
-    document.getElementById('m-cancel').onclick = closeModal;
-    document.getElementById('m-save').onclick = () => {
-      const name = document.getElementById('m-s-name').value.trim();
-      const city = document.getElementById('m-s-city').value.trim();
-      const address = document.getElementById('m-s-addr').value.trim();
-      const coordinatorName = document.getElementById('m-s-coord').value.trim();
-      const capacity = parseInt(document.getElementById('m-s-cap').value, 10);
-      if (!name || !city || !address || !coordinatorName || !capacity) return toast('Validation Error', 'All fields are required.', 'danger');
-      const d = loadDB();
-      d.shelters.push({ id: generateId('SHL'), name, city, address, coordinatorName, capacity, occupancy: 0, phone: '', status: 'Active' });
-      saveDB(d);
-      logActivity(`${user.name} (Admin)`, `Added shelter ${name}`, 'Shelter');
-      closeModal();
-      toast('Shelter Added', `${name} added.`);
-      renderAll();
-    };
   });
 
   renderAll();

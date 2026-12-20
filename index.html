@@ -253,7 +253,7 @@
           Winter relief drives often struggle with uncoordinated drop-offs, unclear shelter shortages, and limited visibility after donation. Blanket Run brings donors, collection centres, shelters, and volunteers onto one unified platform.
         </p>
         <p class="text-muted mb-6">
-          Our five-role coordination workflow ensures every blanket pledged by a donor is verified at a regional hub, matched to shelter urgency, and tracked through last-mile volunteer delivery.
+          Our five-account-type coordination workflow ensures every blanket pledged by a donor is verified at a regional hub, matched to shelter urgency, and tracked through last-mile volunteer delivery.
         </p>
         <a href="login.html" class="btn btn-royal">Access Operations Portal</a>
       </div>
@@ -353,6 +353,13 @@
         document.getElementById('cmp-progress-label').textContent = `${collectedForCmp.toLocaleString()} of ${primary.targetBlankets.toLocaleString()} items collected`;
         document.getElementById('cmp-progress-pct').textContent = `${pct}%`;
         document.getElementById('cmp-progress-bar').style.width = `${pct}%`;
+      } else {
+        document.getElementById('cmp-title').textContent = 'No Active Campaigns Yet';
+        document.getElementById('cmp-heading').textContent = 'Active Relief Campaigns';
+        document.getElementById('cmp-desc').textContent = 'Campaigns created by administrators will appear here.';
+        document.getElementById('cmp-progress-label').textContent = '0 items collected';
+        document.getElementById('cmp-progress-pct').textContent = '0%';
+        document.getElementById('cmp-progress-bar').style.width = '0%';
       }
 
       const needsEl = document.getElementById('landing-shelter-needs');

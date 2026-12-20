@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div><strong>Name:</strong> ${escapeHtml(user.name)}</div>
         <div><strong>Email:</strong> ${escapeHtml(user.email)}</div>
-        <div><strong>Role:</strong> ${escapeHtml(user.roleLabel)}</div>
+        <div><strong>Account Type:</strong> ${escapeHtml(user.roleLabel)}</div>
         <div><strong>City / District:</strong> ${escapeHtml(user.city || '-')}</div>
         <div><strong>Phone:</strong> ${escapeHtml(user.phone || '-')}</div>
       </div>

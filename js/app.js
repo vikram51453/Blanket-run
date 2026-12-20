@@ -9,6 +9,11 @@ window.BlanketRunApp = (function () {
 
   function loadDB() {
     try {
+      // One-time cleanup of legacy v1/v2 sample data keys
+      ['blanket_run_demo_db_v1', 'blanket_run_platform_v2', 'blanket_run_demo_session_v1', 'blanket_run_session_v2'].forEach(k => {
+        if (localStorage.getItem(k) !== null) localStorage.removeItem(k);
+      });
+
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         const seed = getSeedData();
@@ -16,7 +21,6 @@ window.BlanketRunApp = (function () {
         return seed;
       }
       const parsed = JSON.parse(raw);
-      // Ensure arrays exist if migrating
       parsed.campaigns = parsed.campaigns || [];
       parsed.centres = parsed.centres || [];
       parsed.shelters = parsed.shelters || [];
