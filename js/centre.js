@@ -227,51 +227,90 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-approve-alloc]').forEach(btn => {
       btn.addEventListener('click', () => {
         const allocId = btn.dataset.approveAlloc;
-        const d = loadDB();
-        const alloc = d.allocations.find(x => x.id === allocId && x.centreId === centre.id);
-        const ctr = d.centres.find(c => c.id === centre.id);
-        if (!alloc || !ctr) return;
-        if (alloc.status !== 'Awaiting Centre Confirmation') return;
+        try {
+          const d = loadDB();
+          const alloc = d.allocations.find(x => x.id === allocId && x.centreId === centre.id);
+          const ctr = d.centres.find(c => c.id === centre.id);
+          if (!alloc || !ctr) {
+            toast('Approval Failed', 'Allocation or collection centre record not found.', 'danger');
+            return;
+          }
+          if (alloc.status !== 'Awaiting Centre Confirmation') {
+            toast('Already Processed', `Allocation ${alloc.id} is already ${alloc.status}.`, 'warning');
+            return;
+          }
 
-        alloc.status = 'Ready for Pickup';
-        alloc.pickupStatus = 'Ready for Pickup';
-        alloc.centreApproved = true;
+          alloc.status = 'READY_FOR_PICKUP';
+          alloc.pickupStatus = 'READY_FOR_PICKUP';
+          alloc.centreApproved = true;
+          alloc.approvedAt = new Date().toISOString();
 
-        // Automatically create ONE volunteer delivery task if not already created
-        if (!d.deliveries.some(del => del.allocationId === alloc.id)) {
           const shl = d.shelters.find(s => s.id === alloc.shelterId) || {};
           const req = d.requests.find(r => r.id === alloc.requestId) || {};
           const today = new Date().toISOString().slice(0, 10);
-          d.deliveries.unshift({
-            id: generateId('TASK'),
-            allocationId: alloc.id,
-            requestId: alloc.requestId,
-            centreId: ctr.id,
-            centreName: ctr.name,
-            centreAddress: ctr.address,
-            centrePhone: ctr.phone || '',
-            shelterId: alloc.shelterId,
-            shelterName: alloc.shelterName,
-            shelterAddress: req.deliveryLocation || shl.address || '',
-            shelterPhone: shl.phone || '',
-            quantity: alloc.quantity,
-            pickupInstructions: 'Confirm physical handover with collection centre manager on arrival.',
-            volunteerId: null,
-            volunteerName: null,
-            volunteerRequested: true,
-            pickupConfirmed: false,
-            receiptConfirmed: false,
-            status: 'AVAILABLE',
-            proofNotes: '',
-            createdDate: today,
-            updatedAt: new Date().toLocaleString('en-IN')
-          });
-        }
+          const pickupAddress = ctr.address || '';
+          const deliveryAddress = req.deliveryLocation || shl.address || '';
+          const instructions = 'Confirm physical handover with collection centre manager on arrival.';
 
-        saveDB(d);
-        logActivity(`${user.name} (${ctr.name})`, `Approved ${alloc.id} for pickup; volunteer task published as AVAILABLE`, 'Pickup');
-        toast('Approved & Published', `${alloc.id} is Ready for Pickup and visible in Volunteer Available Tasks.`);
-        renderAll();
+          let task = d.deliveries.find(del => del.allocationId === alloc.id);
+          if (!task) {
+            task = {
+              id: generateId('TASK'),
+              allocationId: alloc.id,
+              requestId: alloc.requestId,
+              centreId: ctr.id,
+              centreName: ctr.name,
+              centreAddress: pickupAddress,
+              pickupAddress,
+              centrePhone: ctr.phone || '',
+              shelterId: alloc.shelterId,
+              shelterName: alloc.shelterName,
+              shelterAddress: deliveryAddress,
+              deliveryAddress,
+              shelterPhone: shl.phone || '',
+              quantity: alloc.quantity,
+              pickupInstructions: instructions,
+              volunteerId: null,
+              volunteerName: null,
+              volunteerRequested: true,
+              pickupConfirmed: false,
+              receiptConfirmed: false,
+              status: 'AVAILABLE',
+              proofNotes: '',
+              createdDate: today,
+              updatedAt: new Date().toLocaleString('en-IN')
+            };
+            d.deliveries.unshift(task);
+          } else if (!['DELIVERED', 'CANCELLED'].includes(String(task.status).toUpperCase())) {
+            task.status = 'AVAILABLE';
+            task.volunteerId = null;
+            task.volunteerName = null;
+            task.centreAddress = pickupAddress;
+            task.pickupAddress = pickupAddress;
+            task.shelterAddress = deliveryAddress;
+            task.deliveryAddress = deliveryAddress;
+            task.quantity = alloc.quantity;
+            task.updatedAt = new Date().toLocaleString('en-IN');
+          }
+
+          saveDB(d);
+
+          // Verify task & allocation persistence before showing success notification
+          const verifiedDB = loadDB();
+          const savedAlloc = verifiedDB.allocations.find(a => a.id === alloc.id);
+          const savedTask = verifiedDB.deliveries.find(t => t.allocationId === alloc.id && t.status === 'AVAILABLE');
+          if (!savedAlloc || savedAlloc.status !== 'READY_FOR_PICKUP' || !savedTask) {
+            toast('Save Error', 'Failed to verify saved delivery task in localStorage.', 'danger');
+            return;
+          }
+
+          logActivity(`${user.name} (${ctr.name})`, `Approved ${alloc.id} (READY_FOR_PICKUP); task ${savedTask.id} published as AVAILABLE`, 'Pickup');
+          toast('Approved & Published', `${alloc.id} is READY FOR PICKUP and task ${savedTask.id} is now in Volunteer Available Tasks.`);
+          renderAll();
+        } catch (err) {
+          console.error('Error approving allocation:', err);
+          toast('Approval Error', 'An unexpected error occurred while approving the allocation.', 'danger');
+        }
       });
     });
 

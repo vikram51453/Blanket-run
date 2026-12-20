@@ -26,12 +26,27 @@ document.addEventListener('DOMContentLoaded', () => {
     onUserUpdated: () => renderAll()
   });
 
+  function getAvailableTasks(db) {
+    return (db.deliveries || []).filter(d => {
+      const taskStatus = String(d.status || '').toUpperCase();
+      if (taskStatus !== 'AVAILABLE') return false;
+      if (d.volunteerId) return false;
+      if (['CANCELLED', 'DELIVERED', 'COMPLETED'].includes(taskStatus)) return false;
+
+      const alloc = (db.allocations || []).find(a => a.id === d.allocationId);
+      if (!alloc) return false;
+      const allocStatus = String(alloc.status || '').toUpperCase();
+      const isApproved = alloc.centreApproved === true || ['READY_FOR_PICKUP', 'READY FOR PICKUP'].includes(allocStatus);
+      return isApproved;
+    });
+  }
+
   function renderAll() {
     const db = loadDB();
-    const availableTasks = db.deliveries.filter(d => d.status === 'AVAILABLE' && !d.volunteerId);
-    const myTasks = db.deliveries.filter(d => d.volunteerId === user.id);
-    const activeTasks = myTasks.filter(d => ['CLAIMED', 'PICKED_UP', 'IN_TRANSIT'].includes(d.status));
-    const completedTasks = myTasks.filter(d => d.status === 'DELIVERED');
+    const availableTasks = getAvailableTasks(db);
+    const myTasks = (db.deliveries || []).filter(d => d.volunteerId === user.id);
+    const activeTasks = myTasks.filter(d => ['CLAIMED', 'PICKED_UP', 'IN_TRANSIT'].includes(String(d.status || '').toUpperCase()));
+    const completedTasks = myTasks.filter(d => String(d.status || '').toUpperCase() === 'DELIVERED');
 
     // Available Tasks (Published automatically when Collection Centre approves allocation)
     const availableContainer = document.getElementById('table-vol-available');
@@ -80,9 +95,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('[data-claim-task]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (user.status !== 'Active') {
+          toast('Account Inactive', 'Only active volunteers can accept delivery tasks.', 'danger');
+          return;
+        }
         const d = loadDB();
         const task = d.deliveries.find(x => x.id === btn.dataset.claimTask);
-        if (!task || task.status !== 'AVAILABLE' || task.volunteerId) {
+        if (!task || String(task.status || '').toUpperCase() !== 'AVAILABLE' || task.volunteerId) {
           toast('Unavailable', 'This task has already been claimed by another volunteer.', 'warning');
           renderAll();
           return;

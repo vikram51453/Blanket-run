@@ -83,7 +83,8 @@ window.BlanketRunApp = (function () {
       cls = 'badge-success';
     } else if ([
       'pending', 'collection pending', 'pending approval', 'available',
-      'ready for pickup', 'partially allocated', 'medium', 'prepared'
+      'ready for pickup', 'ready_for_pickup', 'awaiting centre confirmation',
+      'partially allocated', 'medium', 'prepared'
     ].includes(s)) {
       cls = 'badge-warning';
     } else if ([

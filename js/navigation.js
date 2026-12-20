@@ -235,6 +235,15 @@ window.BlanketRunNav = (function () {
     const initial = navItems.some(n => n.id === hashSection) ? hashSection : navItems[0].id;
     activateSection(initial);
 
+    // Cross-tab synchronization when localStorage changes in another tab
+    window.addEventListener('storage', (e) => {
+      if (e.key === window.BlanketRunMockData.STORAGE_KEY) {
+        const activeBtn = document.querySelector('.sidebar-link.active');
+        const activeId = activeBtn ? activeBtn.dataset.section : initial;
+        if (typeof onSectionChange === 'function') onSectionChange(activeId);
+      }
+    });
+
     return { activateSection, renderAccountMenu };
   }
 
