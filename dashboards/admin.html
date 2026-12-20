@@ -44,24 +44,18 @@
           <h1 class="topbar-title" id="topbar-title">Overview</h1>
         </div>
         <div class="topbar-right">
-          <span class="demo-pill hide-mobile">Control Tower</span>
-          <button class="btn btn-outline btn-sm" id="reset-demo-btn">Reset Demo</button>
-          <div class="user-chip">
+          <div class="user-chip" id="user-chip-trigger" role="button" tabindex="0" aria-haspopup="true">
             <div class="user-avatar" id="user-avatar">AD</div>
             <div class="user-meta" style="line-height:1.2;">
               <div style="font-size:13px;font-weight:700;" id="user-name">Admin</div>
               <div style="font-size:11px;color:var(--slate-500);" id="user-role">Admin</div>
             </div>
+            <i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--slate-400);"></i>
           </div>
         </div>
       </header>
 
       <main class="dashboard-content">
-        <div class="demo-banner">
-          <span><strong>Admin Control Tower:</strong> Manage campaigns, hub inventory, smart allocations, and shelter deliveries.</span>
-          <a href="../index.html" class="text-royal font-semibold">View Public Site →</a>
-        </div>
-
         <!-- Overview -->
         <section class="dashboard-section" id="section-overview">
           <div class="kpi-grid" id="admin-kpi-grid"></div>
@@ -70,7 +64,7 @@
               <div class="card-header">
                 <div>
                   <div class="card-title">Hub Stock Comparison</div>
-                  <div class="card-subtitle">Available vs. Allocated blankets across centres</div>
+                  <div class="card-subtitle">Available vs. Reserved stock across collection centres</div>
                 </div>
               </div>
               <div class="card-body">
@@ -80,8 +74,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">Weekly Collection &amp; Delivery Trend</div>
-                  <div class="card-subtitle">Winter Care 2026 trajectory (Demo)</div>
+                  <div class="card-title">Collection &amp; Delivery Trend</div>
+                  <div class="card-subtitle">Items donated vs. delivered over time</div>
                 </div>
               </div>
               <div class="card-body">
@@ -97,7 +91,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Campaign Management</div>
-                <div class="card-subtitle">Create and monitor seasonal blanket drives</div>
+                <div class="card-subtitle">Create and monitor seasonal relief drives</div>
               </div>
               <button class="btn btn-primary btn-sm" id="btn-new-campaign">+ New Campaign</button>
             </div>
@@ -119,9 +113,9 @@
             <div class="card-header">
               <div>
                 <div class="card-title">User Management</div>
-                <div class="card-subtitle">Demo accounts across all five roles</div>
+                <div class="card-subtitle">Manage platform accounts across all five roles</div>
               </div>
-              <button class="btn btn-primary btn-sm" id="btn-new-user">+ Add Demo User</button>
+              <button class="btn btn-primary btn-sm" id="btn-new-user">+ Add User</button>
             </div>
             <div class="card-body">
               <div class="table-toolbar">
@@ -134,7 +128,7 @@
                     <option value="">All Roles</option>
                     <option value="admin">Admin</option>
                     <option value="donor">Donor</option>
-                    <option value="centre">Centre Manager</option>
+                    <option value="centre">Collection Centre Manager</option>
                     <option value="shelter">Shelter Coordinator</option>
                     <option value="volunteer">Volunteer</option>
                   </select>
@@ -151,7 +145,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Collection Centre Management</div>
-                <div class="card-subtitle">Regional hubs in Salem, Erode &amp; Coimbatore</div>
+                <div class="card-subtitle">Add, edit, view, or safely deactivate regional hubs</div>
               </div>
               <button class="btn btn-primary btn-sm" id="btn-new-centre">+ Add Centre</button>
             </div>
@@ -183,7 +177,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Donation Management</div>
-                <div class="card-subtitle">All donor pledges and verification statuses</div>
+                <div class="card-subtitle">Verify or reject submitted donor contributions</div>
               </div>
             </div>
             <div class="card-body">
@@ -191,13 +185,12 @@
                 <div class="toolbar-filters">
                   <div class="search-input-wrap">
                     <i data-lucide="search"></i>
-                    <input type="text" class="form-control" id="search-donations" placeholder="Search donor or item..." />
+                    <input type="text" class="form-control" id="search-donations" placeholder="Search donor, item, or centre..." />
                   </div>
                   <select class="form-control" id="filter-donation-status" style="width:auto;">
                     <option value="">All Statuses</option>
-                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Submitted">Submitted</option>
                     <option value="Verified">Verified</option>
-                    <option value="Delivered to Shelter">Delivered to Shelter</option>
                     <option value="Rejected">Rejected</option>
                   </select>
                 </div>
@@ -213,7 +206,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Inventory Overview</div>
-                <div class="card-subtitle">Live stock levels and recent movement logs</div>
+                <div class="card-subtitle">Available stock and capacity across collection centres</div>
               </div>
             </div>
             <div class="card-body">
@@ -230,7 +223,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Shelter Requests</div>
-                <div class="card-subtitle">Review urgency and route to Smart Allocation</div>
+                <div class="card-subtitle">Review shelter demand and route to Smart Allocation</div>
               </div>
             </div>
             <div class="card-body">
@@ -243,8 +236,10 @@
                   <select class="form-control" id="filter-request-status" style="width:auto;">
                     <option value="">All Statuses</option>
                     <option value="Pending Approval">Pending Approval</option>
-                    <option value="Allocated">Allocated</option>
-                    <option value="Fulfilled">Fulfilled</option>
+                    <option value="Partially Allocated">Partially Allocated</option>
+                    <option value="Fully Allocated">Fully Allocated</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Rejected">Rejected</option>
                   </select>
                 </div>
               </div>
@@ -259,8 +254,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">Smart Multi-Hub Allocation</div>
-                  <div class="card-subtitle">Match shelter requests from available centre stock</div>
+                  <div class="card-title">Smart Allocation</div>
+                  <div class="card-subtitle">Allocate available collection centre stock to shelter requests</div>
                 </div>
               </div>
               <div class="card-body">
@@ -274,11 +269,11 @@
                     <select class="form-control" id="alloc-centre" required></select>
                   </div>
                   <div class="form-group mb-4">
-                    <label class="form-label" for="alloc-qty">Blankets to Allocate <span class="required">*</span></label>
-                    <input type="number" class="form-control" id="alloc-qty" min="1" placeholder="e.g. 40" required />
-                    <span class="form-hint" id="alloc-hint">Select a centre to see available stock.</span>
+                    <label class="form-label" for="alloc-qty">Quantity to Allocate <span class="required">*</span></label>
+                    <input type="number" class="form-control" id="alloc-qty" min="1" placeholder="Enter quantity" required />
+                    <span class="form-hint" id="alloc-hint">Select a collection centre to view available stock.</span>
                   </div>
-                  <button type="submit" class="btn btn-primary" style="width:100%;">Create Allocation &amp; Delivery Task</button>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Create Allocation</button>
                 </form>
               </div>
             </div>
@@ -286,8 +281,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">Active Allocations</div>
-                  <div class="card-subtitle">Includes Hope Shelter (40 Erode + 20 Salem)</div>
+                  <div class="card-title">Allocations</div>
+                  <div class="card-subtitle">Stock reserved for partner shelters</div>
                 </div>
               </div>
               <div class="card-body">
@@ -303,7 +298,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Delivery Management</div>
-                <div class="card-subtitle">Assign volunteers and monitor transit progress</div>
+                <div class="card-subtitle">Request volunteers for open allocations and monitor delivery progress</div>
               </div>
             </div>
             <div class="card-body">
@@ -312,20 +307,66 @@
           </div>
         </section>
 
-        <!-- Analytics -->
+        <!-- Advanced Analytics -->
         <section class="dashboard-section hidden" id="section-analytics">
-          <div class="card">
+          <div class="card mb-6">
             <div class="card-header">
               <div>
-                <div class="card-title">Platform Analytics (Demo)</div>
-                <div class="card-subtitle">Operational efficiency &amp; fulfilment insights</div>
+                <div class="card-title">Analytics Filters</div>
+                <div class="card-subtitle">Filter metrics and charts by date range and granularity</div>
               </div>
             </div>
             <div class="card-body">
-              <div class="grid-3 mb-6" id="analytics-highlights"></div>
-              <p class="text-muted" style="font-size:14px;">
-                Live charts on the Overview tab update automatically as you verify donations, allocate stock, and complete deliveries.
-              </p>
+              <div class="toolbar-filters">
+                <div class="form-group">
+                  <label class="form-label" for="analytics-start">From Date</label>
+                  <input type="date" class="form-control" id="analytics-start" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="analytics-end">To Date</label>
+                  <input type="date" class="form-control" id="analytics-end" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="analytics-granularity">Trend Granularity</label>
+                  <select class="form-control" id="analytics-granularity">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+                <div class="form-group" style="align-self:flex-end;">
+                  <button type="button" class="btn btn-outline" id="analytics-reset-filters">Clear Filters</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="analytics-metric-groups"></div>
+
+          <div class="grid-2 mt-6">
+            <div class="card">
+              <div class="card-header"><div class="card-title">1. Donation Trends</div></div>
+              <div class="card-body"><div class="chart-container"><canvas id="chart-donation-trends"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">2. Donation Verification</div></div>
+              <div class="card-body"><div class="chart-container"><canvas id="chart-donation-verification"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">3. Inventory Distribution</div></div>
+              <div class="card-body"><div class="chart-container"><canvas id="chart-inventory-dist"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">4. Shelter Request Analysis</div></div>
+              <div class="card-body"><div class="chart-container"><canvas id="chart-shelter-requests"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">5. Delivery Performance</div></div>
+              <div class="card-body"><div class="chart-container"><canvas id="chart-delivery-perf"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">6. Volunteer Activity</div></div>
+              <div class="card-body"><div class="chart-container"><canvas id="chart-volunteer-activity"></canvas></div></div>
             </div>
           </div>
         </section>
@@ -336,7 +377,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title">Activity Logs</div>
-                <div class="card-subtitle">Chronological audit trail across all roles</div>
+                <div class="card-subtitle">Chronological audit trail across all operations</div>
               </div>
             </div>
             <div class="card-body">

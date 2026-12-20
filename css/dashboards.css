@@ -172,6 +172,91 @@
   border-radius: var(--radius-full);
   background: var(--slate-50);
   border: 1px solid var(--slate-200);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.user-chip:hover {
+  background: var(--slate-100);
+  border-color: var(--slate-300);
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 280px;
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 300;
+  display: none;
+  overflow: hidden;
+}
+
+.account-dropdown.open {
+  display: block;
+}
+
+.account-dropdown-header {
+  padding: 14px 16px;
+  background: var(--slate-50);
+  border-bottom: 1px solid var(--slate-100);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-dropdown-meta {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--slate-100);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.account-dropdown-actions {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--slate-700);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background var(--transition-fast);
+}
+
+.account-menu-item:hover {
+  background: var(--slate-100);
+  color: var(--navy-900);
+}
+
+.account-menu-item.danger {
+  color: var(--danger-600);
+}
+
+.account-menu-item.danger:hover {
+  background: var(--danger-50);
+}
+
+.account-menu-item svg {
+  width: 16px;
+  height: 16px;
 }
 
 .user-avatar {

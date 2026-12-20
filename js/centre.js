@@ -1,6 +1,8 @@
 /**
  * ============================================================================
  * BLANKET RUN - Collection Centre Manager Dashboard Controller
+ * ----------------------------------------------------------------------------
+ * Strictly isolated to the logged-in manager's assigned centreId.
  * ============================================================================
  */
 
@@ -8,75 +10,73 @@ document.addEventListener('DOMContentLoaded', () => {
   const user = window.BlanketRunAuth.requireDashboardAuth('centre');
   if (!user) return;
 
-  const { loadDB, saveDB, logActivity, generateId, escapeHtml, statusBadge, toast, confirmDialog, renderPaginatedTable } = window.BlanketRunApp;
-
-  let activeCentreId = user.centreId || 'CTR-SLM';
+  const { loadDB, saveDB, logActivity, generateId, escapeHtml, statusBadge, toast, confirmDialog, openModal, closeModal, renderPaginatedTable } = window.BlanketRunApp;
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+    { id: 'overview', label: 'Dashboard', icon: 'layout-dashboard' },
     { id: 'pending', label: 'Pending Donations', icon: 'clock' },
     { id: 'verify', label: 'Verify Donations', icon: 'check-circle-2' },
     { id: 'inventory', label: 'Inventory', icon: 'package' },
-    { id: 'stock', label: 'Stock Management', icon: 'sliders-horizontal' },
-    { id: 'allocations', label: 'Shelter Allocations', icon: 'git-branch' },
-    { id: 'pickups', label: 'Pickup Management', icon: 'truck' },
-    { id: 'history', label: 'Inventory History', icon: 'history' }
+    { id: 'allocations-pickup', label: 'Allocations & Pickup', icon: 'truck' },
+    { id: 'history', label: 'Inventory History', icon: 'history' },
+    { id: 'profile', label: 'Profile', icon: 'user' }
   ];
 
   window.BlanketRunNav.init({
     user,
     navItems,
-    onSectionChange: (sec) => {
-      if (sec === 'overview') {
-        const db = loadDB();
-        const centre = db.centres.find(c => c.id === activeCentreId) || db.centres[0];
-        window.BlanketRunCharts.renderCentreChart(centre);
-      }
-      renderAll();
-    },
-    onResetDemo: () => renderAll()
+    onSectionChange: () => renderAll(),
+    onUserUpdated: () => renderAll()
   });
 
-  function initSwitcher(db) {
-    const switcher = document.getElementById('centre-switcher');
-    if (switcher && switcher.options.length === 0) {
-      switcher.innerHTML = db.centres.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-      switcher.value = activeCentreId;
-      switcher.addEventListener('change', () => {
-        activeCentreId = switcher.value;
-        renderAll();
-      });
-    }
+  function getAssignedCentre(db) {
+    if (!user.centreId) return null;
+    return db.centres.find(c => c.id === user.centreId) || null;
+  }
+
+  function mapCentreDonationStatus(d) {
+    if (d.status === 'Verified') return 'Collected';
+    if (d.status === 'Rejected') return 'Rejected';
+    return 'Collection Pending';
   }
 
   function renderAll() {
     const db = loadDB();
-    initSwitcher(db);
-    const centre = db.centres.find(c => c.id === activeCentreId) || db.centres[0];
-    document.getElementById('banner-centre-name').textContent = centre.name;
-    document.getElementById('centre-hub-label').textContent = `${centre.city} Hub`;
+    const centre = getAssignedCentre(db);
 
-    const pendingDonations = db.donations.filter(d => d.centreId === centre.id && d.status === 'Pending Verification');
+    if (!centre) {
+      document.getElementById('assigned-centre-heading').textContent = 'No Collection Centre Assigned';
+      document.getElementById('centre-kpi-grid').innerHTML = '';
+      return;
+    }
+
+    document.getElementById('assigned-centre-heading').textContent = centre.name;
+    document.getElementById('centre-hub-label').textContent = centre.name;
+
+    // Strictly centre-isolated records
+    const centreDonations = db.donations.filter(d => d.centreId === centre.id);
+    const pendingDonations = centreDonations.filter(d => d.status === 'Submitted' || d.status === 'Verified');
     const centreAllocations = db.allocations.filter(a => a.centreId === centre.id);
-    const centreDeliveries = db.deliveries.filter(d => d.centreId === centre.id);
     const centreLogs = db.inventoryLogs.filter(l => l.centreId === centre.id);
+
+    const occupiedCapacity = (centre.availableStock || 0) + (centre.reservedStock || 0);
 
     document.getElementById('centre-kpi-grid').innerHTML = `
       <div class="kpi-card">
-        <div><div class="kpi-label">Available Stock</div><div class="kpi-value">${centre.availableStock}</div><div class="kpi-meta">Capacity: ${centre.capacity}</div></div>
+        <div><div class="kpi-label">Current Available Stock</div><div class="kpi-value">${centre.availableStock || 0}</div><div class="kpi-meta">Fixed Capacity: ${centre.capacity}</div></div>
         <div class="kpi-icon royal"><i data-lucide="package"></i></div>
       </div>
       <div class="kpi-card">
-        <div><div class="kpi-label">Pending Verifications</div><div class="kpi-value">${pendingDonations.length}</div><div class="kpi-meta">Awaiting intake check</div></div>
+        <div><div class="kpi-label">Collection Pending</div><div class="kpi-value">${centreDonations.filter(d => d.status === 'Submitted').length}</div><div class="kpi-meta">Awaiting intake check</div></div>
         <div class="kpi-icon orange"><i data-lucide="clock"></i></div>
       </div>
       <div class="kpi-card">
-        <div><div class="kpi-label">Allocated Stock</div><div class="kpi-value">${centre.allocatedStock}</div><div class="kpi-meta">${centreAllocations.length} shelter allocations</div></div>
+        <div><div class="kpi-label">Reserved Quantity</div><div class="kpi-value">${centre.reservedStock || 0}</div><div class="kpi-meta">Allocated for pickup</div></div>
         <div class="kpi-icon navy"><i data-lucide="git-branch"></i></div>
       </div>
       <div class="kpi-card">
-        <div><div class="kpi-label">Volunteer Pickups</div><div class="kpi-value">${centreDeliveries.length}</div><div class="kpi-meta">Outbound tasks</div></div>
-        <div class="kpi-icon success"><i data-lucide="truck"></i></div>
+        <div><div class="kpi-label">Occupied Capacity</div><div class="kpi-value">${occupiedCapacity}</div><div class="kpi-meta">Of ${centre.capacity} total capacity</div></div>
+        <div class="kpi-icon success"><i data-lucide="layers"></i></div>
       </div>
     `;
 
@@ -84,46 +84,55 @@ document.addEventListener('DOMContentLoaded', () => {
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div><strong>Centre Name:</strong> ${escapeHtml(centre.name)}</div>
         <div><strong>Address:</strong> ${escapeHtml(centre.address)}</div>
-        <div><strong>Operating Hours:</strong> ${escapeHtml(centre.hours)}</div>
-        <div><strong>Manager:</strong> ${escapeHtml(centre.managerName)}</div>
-        <div><strong>Phone:</strong> ${escapeHtml(centre.phone)}</div>
+        <div><strong>Operating Hours:</strong> ${escapeHtml(centre.hours || '-')}</div>
+        <div><strong>Assigned Manager:</strong> ${escapeHtml(user.name)}</div>
+        <div><strong>Phone:</strong> ${escapeHtml(centre.phone || '-')}</div>
         <div><strong>Status:</strong> ${statusBadge(centre.status)}</div>
       </div>
     `;
 
     window.BlanketRunCharts.renderCentreChart(centre);
 
-    // Pending Donations
+    // Pending Donations (Collection Pending / Collected)
     renderPaginatedTable({
       containerId: 'table-centre-pending',
       rows: pendingDonations,
-      emptyTitle: 'No pending donations',
-      emptyText: 'All incoming donations for this centre have been processed.',
+      emptyTitle: 'No pending or collected donations',
+      emptyText: 'Incoming donor pledges assigned to your centre will appear here.',
       columns: [
-        { label: 'ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
-        { label: 'Donor', render: r => `<strong>${escapeHtml(r.donorName)}</strong>` },
-        { label: 'Items', render: r => `${r.quantity} × ${escapeHtml(r.itemType)}` },
-        { label: 'Condition', render: r => escapeHtml(r.condition) },
-        { label: 'Date', render: r => escapeHtml(r.createdAt) },
-        { label: 'Status', render: r => statusBadge(r.status) }
+        { label: 'Donation ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
+        { label: 'Donor Name', render: r => `<strong>${escapeHtml(r.donorName)}</strong>` },
+        { label: 'Item Type', render: r => escapeHtml(r.itemType) },
+        { label: 'Quantity', render: r => `${r.quantity}` },
+        { label: 'Donation Date', render: r => escapeHtml(r.createdAt) },
+        { label: 'Collection Details', render: r => escapeHtml(r.notes || 'Standard drop-off') },
+        { label: 'Collection Status', render: r => statusBadge(mapCentreDonationStatus(r)) },
+        {
+          label: 'Action',
+          render: r => r.status === 'Submitted'
+            ? `<button class="btn btn-success btn-sm" data-approve-don="${r.id}">Collect</button>`
+            : `<span class="text-muted" style="font-size:12px;">Collected</span>`
+        }
       ]
     });
 
-    // Verify Donations
-    const allCentreDonations = db.donations.filter(d => d.centreId === centre.id);
+    // Verify Donations (Collection Pending / Collected / Rejected)
     renderPaginatedTable({
       containerId: 'table-centre-verify',
-      rows: allCentreDonations,
+      rows: centreDonations,
+      emptyTitle: 'No donations to verify',
+      emptyText: 'Donations submitted to your centre will appear here for approval or rejection.',
       columns: [
-        { label: 'ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
-        { label: 'Donor', render: r => `<strong>${escapeHtml(r.donorName)}</strong>` },
-        { label: 'Qty & Item', render: r => `${r.quantity} × ${escapeHtml(r.itemType)}` },
-        { label: 'Status', render: r => statusBadge(r.status) },
+        { label: 'Donation ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
+        { label: 'Donor Name', render: r => `<strong>${escapeHtml(r.donorName)}</strong>` },
+        { label: 'Item & Qty', render: r => `${r.quantity} × ${escapeHtml(r.itemType)}` },
+        { label: 'Date', render: r => escapeHtml(r.createdAt) },
+        { label: 'Status', render: r => statusBadge(mapCentreDonationStatus(r)) },
         {
           label: 'Actions',
-          render: r => r.status === 'Pending Verification'
+          render: r => r.status === 'Submitted'
             ? `<div class="flex gap-2">
-                 <button class="btn btn-success btn-sm" data-approve-don="${r.id}">Approve</button>
+                 <button class="btn btn-success btn-sm" data-approve-don="${r.id}">Approve &amp; Collect</button>
                  <button class="btn btn-danger btn-sm" data-reject-don="${r.id}">Reject</button>
                </div>`
             : `<span class="text-muted" style="font-size:12px;">Processed</span>`
@@ -138,68 +147,161 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', () => handleVerify(btn.dataset.rejectDon, false));
     });
 
-    // Inventory detail
-    const pct = Math.min(100, Math.round((centre.availableStock / centre.capacity) * 100));
+    // Inventory detail (Read-only automatic calculations, constant capacity)
+    const pct = centre.capacity ? Math.min(100, Math.round((occupiedCapacity / centre.capacity) * 100)) : 0;
     document.getElementById('centre-inventory-detail').innerHTML = `
-      <div class="mb-4">
-        <div class="flex justify-between mb-2"><strong>Storage Utilization</strong><span>${centre.availableStock} / ${centre.capacity} (${pct}%)</span></div>
-        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="grid-2 mb-6">
+        <div class="card"><div class="card-body">
+          <div class="text-muted" style="font-size:13px;">Total Capacity (Admin Configured)</div>
+          <div style="font-size:26px;font-weight:800;color:var(--navy-900);margin-top:4px;">${centre.capacity}</div>
+        </div></div>
+        <div class="card"><div class="card-body">
+          <div class="text-muted" style="font-size:13px;">Current Available Stock</div>
+          <div style="font-size:26px;font-weight:800;color:var(--royal-600);margin-top:4px;">${centre.availableStock || 0}</div>
+        </div></div>
+        <div class="card"><div class="card-body">
+          <div class="text-muted" style="font-size:13px;">Reserved Quantity (Allocated)</div>
+          <div style="font-size:26px;font-weight:800;color:var(--orange-600);margin-top:4px;">${centre.reservedStock || 0}</div>
+        </div></div>
+        <div class="card"><div class="card-body">
+          <div class="text-muted" style="font-size:13px;">Occupied Capacity</div>
+          <div style="font-size:26px;font-weight:800;color:var(--success-600);margin-top:4px;">${occupiedCapacity} (${pct}%)</div>
+        </div></div>
       </div>
-      <p class="text-muted" style="font-size:14px;">Allocated Stock Reserved: <strong>${centre.allocatedStock} blankets</strong>.</p>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
     `;
 
-    // Allocations
-    renderPaginatedTable({
-      containerId: 'table-centre-allocations',
-      rows: centreAllocations,
-      columns: [
-        { label: 'Allocation ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
-        { label: 'Shelter', render: r => `<strong>${escapeHtml(r.shelterName)}</strong>` },
-        { label: 'Quantity', render: r => `${r.quantity} blankets` },
-        { label: 'Date', render: r => escapeHtml(r.createdAt) },
-        { label: 'Status', render: r => statusBadge(r.status) }
-      ]
+    // Combined Allocations & Pickup
+    const combinedRows = centreAllocations.map(a => {
+      const del = db.deliveries.find(d => d.allocationId === a.id) || {};
+      const shl = db.shelters.find(s => s.id === a.shelterId) || {};
+      return {
+        ...a,
+        deliveryId: del.id || '-',
+        volunteerName: del.volunteerName || 'Unassigned',
+        deliveryLocation: shl.address || del.shelterAddress || '-',
+        deliveryStatus: del.status || 'PENDING_DISPATCH',
+        pickupConfirmed: Boolean(del.pickupConfirmed)
+      };
     });
 
-    // Pickups
     renderPaginatedTable({
-      containerId: 'table-centre-pickups',
-      rows: centreDeliveries,
+      containerId: 'table-centre-alloc-pickup',
+      rows: combinedRows,
+      emptyTitle: 'No allocations or pickups yet',
+      emptyText: 'Allocations assigned from your centre will appear here for pickup preparation and handover.',
       columns: [
-        { label: 'Delivery ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
-        { label: 'Volunteer', render: r => `<strong>${escapeHtml(r.volunteerName)}</strong>` },
-        { label: 'Destination', render: r => escapeHtml(r.shelterName) },
-        { label: 'Qty', render: r => `${r.quantity} blankets` },
-        { label: 'Status', render: r => statusBadge(r.status) },
+        { label: 'Allocation ID', render: r => `<code>${escapeHtml(r.id)}</code>` },
+        { label: 'Shelter & Location', render: r => `<strong>${escapeHtml(r.shelterName)}</strong><div class="text-muted" style="font-size:12px;">${escapeHtml(r.deliveryLocation)}</div>` },
+        { label: 'Item & Qty', render: r => `${r.quantity} × ${escapeHtml(r.itemType || 'Blankets')}` },
+        { label: 'Date', render: r => escapeHtml(r.createdAt) },
+        { label: 'Volunteer', render: r => escapeHtml(r.volunteerName) },
+        { label: 'Pickup / Delivery Status', render: r => `${statusBadge(r.pickupStatus || 'Prepared')} ${statusBadge(r.deliveryStatus)}` },
         {
-          label: 'Pickup Handoff',
-          render: r => !r.pickupConfirmed && r.volunteerId
-            ? `<button class="btn btn-primary btn-sm" data-confirm-pickup="${r.id}">Confirm Pickup</button>`
-            : (r.pickupConfirmed ? `<span class="badge badge-success">Picked Up</span>` : `<span class="text-muted" style="font-size:12px;">Awaiting Volunteer</span>`)
+          label: 'Actions',
+          render: r => {
+            if (r.handoverConfirmed || r.pickupConfirmed) {
+              return `<span class="badge badge-success">Handover Confirmed</span>`;
+            }
+            if (r.deliveryStatus === 'CLAIMED') {
+              return `<button class="btn btn-primary btn-sm" data-handover="${r.id}">Confirm Physical Handover</button>`;
+            }
+            if (r.pickupStatus !== 'Ready for Pickup') {
+              return `<button class="btn btn-outline btn-sm" data-prepare="${r.id}">Prepare Pickup</button>`;
+            }
+            return `<button class="btn btn-outline btn-sm" data-view-alloc="${r.id}">View Details</button>`;
+          }
         }
       ]
     });
 
-    document.querySelectorAll('[data-confirm-pickup]').forEach(btn => {
+    document.querySelectorAll('[data-prepare]').forEach(btn => {
       btn.addEventListener('click', () => {
         const d = loadDB();
-        const del = d.deliveries.find(x => x.id === btn.dataset.confirmPickup);
-        if (del) {
-          del.pickupConfirmed = true;
-          del.status = 'In Transit';
-          del.updatedAt = new Date().toLocaleString('en-IN');
+        const alloc = d.allocations.find(x => x.id === btn.dataset.prepare && x.centreId === centre.id);
+        if (alloc) {
+          alloc.pickupStatus = 'Ready for Pickup';
           saveDB(d);
-          logActivity(`${user.name} (${centre.city} Hub)`, `Confirmed pickup of ${del.id} by ${del.volunteerName}`, 'Pickup');
-          toast('Pickup Confirmed', `${del.volunteerName} is now in transit to ${del.shelterName}.`);
+          logActivity(`${user.name} (${centre.name})`, `Prepared ${alloc.id} for volunteer pickup`, 'Pickup');
+          toast('Pickup Prepared', `${alloc.id} is ready for volunteer handover.`);
           renderAll();
         }
       });
     });
 
-    // History
+    document.querySelectorAll('[data-handover]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const allocId = btn.dataset.handover;
+        confirmDialog({
+          title: 'Confirm Physical Handover',
+          message: 'Confirm that the assigned volunteer has physically picked up the allocated items? Reserved stock will be dispatched.',
+          confirmText: 'Confirm Handover',
+          confirmClass: 'btn-primary',
+          onConfirm: () => {
+            const d = loadDB();
+            const alloc = d.allocations.find(x => x.id === allocId && x.centreId === centre.id);
+            const ctr = d.centres.find(c => c.id === centre.id);
+            const del = d.deliveries.find(x => x.allocationId === allocId);
+            if (!alloc || !ctr || !del) return;
+            if (alloc.handoverConfirmed || del.pickupConfirmed) {
+              return toast('Already Handed Over', 'Physical handover has already been confirmed.', 'warning');
+            }
+
+            // Deduct reserved stock once at physical handover
+            ctr.reservedStock = Math.max(0, (ctr.reservedStock || 0) - alloc.quantity);
+            alloc.handoverConfirmed = true;
+            alloc.pickupStatus = 'Picked Up';
+            alloc.status = 'Dispatched';
+            del.pickupConfirmed = true;
+            del.status = 'PICKED_UP';
+            del.updatedAt = new Date().toLocaleString('en-IN');
+
+            d.inventoryLogs.unshift({
+              id: generateId('INV'),
+              centreId: ctr.id,
+              centreName: ctr.name,
+              type: 'Physical Handover (Dispatched)',
+              quantityChange: `-${alloc.quantity} reserved`,
+              reference: `${del.id} (${del.volunteerName})`,
+              date: new Date().toISOString().slice(0, 10)
+            });
+
+            saveDB(d);
+            logActivity(`${user.name} (${ctr.name})`, `Confirmed physical handover of ${del.id} to ${del.volunteerName}`, 'Pickup');
+            toast('Handover Confirmed', `${del.id} marked as Picked Up.`);
+            renderAll();
+          }
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-view-alloc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const a = combinedRows.find(x => x.id === btn.dataset.viewAlloc);
+        if (!a) return;
+        openModal({
+          title: `Allocation ${a.id}`,
+          bodyHtml: `
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:14px;">
+              <div><strong>Shelter:</strong> ${escapeHtml(a.shelterName)}</div>
+              <div><strong>Delivery Location:</strong> ${escapeHtml(a.deliveryLocation)}</div>
+              <div><strong>Quantity:</strong> ${a.quantity} × ${escapeHtml(a.itemType || 'Blankets')}</div>
+              <div><strong>Volunteer:</strong> ${escapeHtml(a.volunteerName)}</div>
+              <div><strong>Delivery Status:</strong> ${statusBadge(a.deliveryStatus)}</div>
+            </div>
+          `,
+          footerHtml: `<button class="btn btn-outline" id="m-close-a">Close</button>`
+        });
+        document.getElementById('m-close-a').onclick = closeModal;
+      });
+    });
+
+    // Inventory History
     renderPaginatedTable({
       containerId: 'table-centre-history',
       rows: centreLogs,
+      emptyTitle: 'No inventory history yet',
+      emptyText: 'Approved donations and physical handovers will appear here.',
       columns: [
         { label: 'Date', render: r => escapeHtml(r.date) },
         { label: 'Type', render: r => escapeHtml(r.type) },
@@ -208,77 +310,79 @@ document.addEventListener('DOMContentLoaded', () => {
       ]
     });
 
+    // Profile
+    document.getElementById('centre-manager-profile').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+        <div><strong>Full Name:</strong> ${escapeHtml(user.name)}</div>
+        <div><strong>Email:</strong> ${escapeHtml(user.email)}</div>
+        <div><strong>Role:</strong> ${escapeHtml(user.roleLabel)}</div>
+        <div><strong>Assigned Centre:</strong> ${escapeHtml(centre.name)}</div>
+        <div><strong>Phone:</strong> ${escapeHtml(user.phone || '-')}</div>
+      </div>
+    `;
+
     window.BlanketRunApp.refreshIcons();
   }
 
   function handleVerify(donId, approve) {
+    const db0 = loadDB();
+    const centre = getAssignedCentre(db0);
+    if (!centre) return;
+
     confirmDialog({
-      title: approve ? 'Approve & Add to Stock' : 'Reject Donation',
+      title: approve ? 'Approve & Collect Donation' : 'Reject Donation',
       message: approve
-        ? 'Confirm blankets passed quality inspection and add them to hub inventory?'
-        : 'Mark this donation as rejected?',
-      confirmText: approve ? 'Approve Donation' : 'Reject',
+        ? 'Confirm items have been collected and add them to your centre inventory?'
+        : 'Mark this donation as Rejected? Inventory will not be modified.',
+      confirmText: approve ? 'Approve & Collect' : 'Reject',
       confirmClass: approve ? 'btn-success' : 'btn-danger',
       onConfirm: () => {
         const db = loadDB();
-        const don = db.donations.find(d => d.id === donId);
-        const ctr = db.centres.find(c => c.id === activeCentreId);
+        const don = db.donations.find(d => d.id === donId && d.centreId === centre.id);
+        const ctr = db.centres.find(c => c.id === centre.id);
         if (!don || !ctr) return;
+        if (don.status !== 'Submitted') {
+          return toast('Already Processed', 'This donation has already been processed.', 'warning');
+        }
 
         if (approve) {
+          if (don.inventoryApplied) {
+            return toast('Already Applied', 'Inventory was already updated for this donation.', 'warning');
+          }
+          const occupied = (ctr.availableStock || 0) + (ctr.reservedStock || 0);
+          if (occupied + don.quantity > ctr.capacity) {
+            return toast('Capacity Exceeded', `Cannot exceed fixed centre capacity (${ctr.capacity}).`, 'danger');
+          }
           don.status = 'Verified';
           don.verifiedAt = new Date().toISOString().slice(0, 10);
-          ctr.availableStock += don.quantity;
+          don.inventoryApplied = true;
+          ctr.availableStock = (ctr.availableStock || 0) + don.quantity;
+          if (String(don.itemType).toLowerCase().includes('jacket')) {
+            ctr.availableJackets = (ctr.availableJackets || 0) + don.quantity;
+          } else {
+            ctr.availableBlankets = (ctr.availableBlankets || 0) + don.quantity;
+          }
           db.inventoryLogs.unshift({
             id: generateId('INV'),
             centreId: ctr.id,
             centreName: ctr.name,
-            type: 'Inbound Donation',
+            type: 'Collected Donation',
             quantityChange: `+${don.quantity}`,
             reference: `${don.id} (${don.donorName})`,
             date: don.verifiedAt
           });
-          logActivity(`${user.name} (${ctr.city} Hub)`, `Verified ${don.id} (+${don.quantity} blankets)`, 'Verification');
-          toast('Donation Verified', `${don.quantity} blankets added to ${ctr.city} stock.`);
+          logActivity(`${user.name} (${ctr.name})`, `Collected ${don.id} (+${don.quantity} items)`, 'Verification');
+          toast('Donation Collected', `${don.quantity} items added to ${ctr.name} inventory.`);
         } else {
           don.status = 'Rejected';
-          logActivity(`${user.name} (${ctr.city} Hub)`, `Rejected ${don.id}`, 'Verification');
-          toast('Donation Rejected', `${don.id} marked as rejected.`, 'warning');
+          logActivity(`${user.name} (${ctr.name})`, `Rejected ${don.id}`, 'Verification');
+          toast('Donation Rejected', `${don.id} marked as Rejected.`, 'warning');
         }
         saveDB(db);
         renderAll();
       }
     });
   }
-
-  document.getElementById('stock-adjust-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const type = document.getElementById('adj-type').value;
-    const qty = parseInt(document.getElementById('adj-qty').value, 10);
-    const reason = document.getElementById('adj-reason').value.trim();
-    if (!qty || qty <= 0 || !reason) return toast('Validation Error', 'Enter valid quantity and reason.', 'danger');
-
-    const db = loadDB();
-    const ctr = db.centres.find(c => c.id === activeCentreId);
-    if (type === 'remove' && qty > ctr.availableStock) {
-      return toast('Invalid Deduction', 'Cannot deduct more than available stock.', 'danger');
-    }
-    ctr.availableStock += (type === 'add' ? qty : -qty);
-    db.inventoryLogs.unshift({
-      id: generateId('INV'),
-      centreId: ctr.id,
-      centreName: ctr.name,
-      type: 'Manual Adjustment',
-      quantityChange: `${type === 'add' ? '+' : '-'}${qty}`,
-      reference: reason,
-      date: new Date().toISOString().slice(0, 10)
-    });
-    saveDB(db);
-    logActivity(`${user.name} (${ctr.city} Hub)`, `Adjusted stock (${type === 'add' ? '+' : '-'}${qty}): ${reason}`, 'Inventory');
-    e.target.reset();
-    toast('Stock Updated', `${ctr.city} available stock is now ${ctr.availableStock}.`);
-    renderAll();
-  });
 
   renderAll();
 });

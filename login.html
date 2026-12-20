@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — Blanket Run (Demo)</title>
+  <title>Sign In — Blanket Run</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -22,10 +22,10 @@
         </a>
       </div>
       <div>
-        <span class="hero-badge">Role-Based Platform</span>
+        <span class="hero-badge">Operations Platform</span>
         <h1 style="color:#fff;font-size:36px;margin-bottom:14px;">Every Blanket. Every Journey. Every Life Warmer.</h1>
         <p style="color:#cbd5e1;font-size:15.5px;max-width:420px;">
-          Sign in to access your role-specific dashboard, manage pledges, coordinate hub stock, or track shelter deliveries.
+          Sign in to access your role-specific workspace, manage donations, coordinate collection centre inventory, or track shelter deliveries.
         </p>
       </div>
       <div style="font-size:13px;color:#94a3b8;">
@@ -37,46 +37,34 @@
       <div class="auth-card">
         <div class="flex items-center justify-between mb-4">
           <a href="index.html" class="text-muted" style="font-size:13px;">← Back to Home</a>
-          <span class="demo-pill">Demo Auth</span>
         </div>
 
-        <h2 style="font-size:24px;margin-bottom:6px;">Welcome back</h2>
-        <p class="text-muted mb-6" style="font-size:14px;">Sign in to your Blanket Run role dashboard.</p>
+        <h2 style="font-size:24px;margin-bottom:6px;">Sign in to Blanket Run</h2>
+        <p class="text-muted mb-6" style="font-size:14px;">Enter your credentials to access your dashboard.</p>
 
         <form id="login-form" novalidate>
           <div class="form-group mb-4">
             <label class="form-label" for="login-email">Email Address <span class="required">*</span></label>
-            <input class="form-control" type="email" id="login-email" placeholder="arun@blanketrun.demo" required />
+            <input class="form-control" type="email" id="login-email" placeholder="Enter your email address" required />
           </div>
 
           <div class="form-group mb-2">
             <label class="form-label" for="login-password">Password <span class="required">*</span></label>
-            <input class="form-control" type="password" id="login-password" placeholder="Enter demo" required />
+            <input class="form-control" type="password" id="login-password" placeholder="Enter your password" required />
           </div>
 
           <div class="flex justify-between items-center mb-4" style="font-size:13px;">
-            <span class="text-muted">Demo password: <code>demo</code></span>
+            <span></span>
             <a href="forgot-password.html" class="text-royal font-semibold">Forgot password?</a>
           </div>
 
           <div id="login-error" class="form-error mb-3"></div>
 
-          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Dashboard</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
         </form>
 
-        <div class="demo-accounts-box">
-          <div style="font-size:12.5px;font-weight:700;color:var(--navy-900);">One-Click Demo Role Access (Mock Accounts)</div>
-          <div class="demo-account-chips">
-            <button type="button" class="demo-chip-btn" data-demo-role="admin">Admin • Priya Nair</button>
-            <button type="button" class="demo-chip-btn" data-demo-role="donor">Donor • Arun Kumar</button>
-            <button type="button" class="demo-chip-btn" data-demo-role="centre">Centre • Salem Hub</button>
-            <button type="button" class="demo-chip-btn" data-demo-role="shelter">Shelter • Hope Shelter</button>
-            <button type="button" class="demo-chip-btn" data-demo-role="volunteer" style="grid-column:1 / -1;">Volunteer • Karthik Raj</button>
-          </div>
-        </div>
-
         <p class="text-muted mt-6" style="text-align:center;font-size:13.5px;">
-          New to Blanket Run? <a href="register.html" class="text-royal font-semibold">Create a demo account</a>
+          New to Blanket Run? <a href="register.html" class="text-royal font-semibold">Create an account</a>
         </p>
       </div>
     </main>
@@ -109,13 +97,6 @@
           return;
         }
         window.location.href = res.redirect;
-      });
-
-      document.querySelectorAll('[data-demo-role]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const res = window.BlanketRunAuth.quickDemoLogin(btn.dataset.demoRole);
-          if (res.ok) window.location.href = res.redirect;
-        });
       });
     });
   </script>

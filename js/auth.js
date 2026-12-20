@@ -1,13 +1,11 @@
 /**
  * ============================================================================
- * BLANKET RUN - Demo Authentication & Role-Based Routing
- * ----------------------------------------------------------------------------
- * Clearly labelled frontend-only mock authentication using localStorage.
+ * BLANKET RUN - Authentication & Role-Based Routing
  * ============================================================================
  */
 
 window.BlanketRunAuth = (function () {
-  const SESSION_KEY = 'blanket_run_demo_session_v1';
+  const SESSION_KEY = 'blanket_run_session_v2';
 
   const ROLE_ROUTES = {
     admin: 'dashboards/admin.html',
@@ -20,7 +18,13 @@ window.BlanketRunAuth = (function () {
   function getCurrentUser() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const sessionUser = JSON.parse(raw);
+      // Sync with latest user record from store
+      const db = window.BlanketRunApp.loadDB();
+      const fresh = db.users.find(u => u.id === sessionUser.id);
+      if (!fresh || fresh.status === 'Inactive') return null;
+      return fresh;
     } catch {
       return null;
     }
@@ -35,24 +39,19 @@ window.BlanketRunAuth = (function () {
     const normalized = String(email || '').trim().toLowerCase();
     const user = db.users.find(u => u.email.toLowerCase() === normalized);
     if (!user) {
-      return { ok: false, error: 'No demo account found with that email address.' };
+      return { ok: false, error: 'No account found with that email address.' };
+    }
+    if (user.status === 'Inactive') {
+      return { ok: false, error: 'This account has been deactivated. Contact an administrator.' };
     }
     if (user.password !== password) {
-      return { ok: false, error: 'Incorrect password. For demo accounts, use "demo".' };
+      return { ok: false, error: 'Incorrect password. Please try again.' };
     }
     setSession(user);
     return { ok: true, user, redirect: ROLE_ROUTES[user.role] };
   }
 
-  function quickDemoLogin(role) {
-    const db = window.BlanketRunApp.loadDB();
-    const user = db.users.find(u => u.role === role);
-    if (!user) return { ok: false, error: 'Demo account unavailable.' };
-    setSession(user);
-    return { ok: true, user, redirect: ROLE_ROUTES[user.role] };
-  }
-
-  function register({ name, email, password, role, city, phone }) {
+  function register({ name, email, password, role, city, phone, centreId }) {
     const db = window.BlanketRunApp.loadDB();
     const normalized = String(email || '').trim().toLowerCase();
     if (db.users.some(u => u.email.toLowerCase() === normalized)) {
@@ -66,6 +65,14 @@ window.BlanketRunAuth = (function () {
       centre: 'Collection Centre Manager'
     };
 
+    const assignedCentre = role === 'centre'
+      ? (centreId || (db.centres[0] ? db.centres[0].id : undefined))
+      : undefined;
+
+    const assignedShelter = role === 'shelter'
+      ? (db.shelters[0] ? db.shelters[0].id : undefined)
+      : undefined;
+
     const newUser = {
       id: window.BlanketRunApp.generateId('USR'),
       name: name.trim(),
@@ -73,16 +80,16 @@ window.BlanketRunAuth = (function () {
       password,
       role,
       roleLabel: roleLabels[role] || 'Donor',
-      city: city.trim() || 'Salem',
-      phone: phone.trim() || '+91 98000 00000',
-      centreId: role === 'centre' ? 'CTR-SLM' : undefined,
-      shelterId: role === 'shelter' ? 'SHL-HOPE' : undefined,
+      city: city.trim(),
+      phone: phone.trim(),
+      centreId: assignedCentre,
+      shelterId: assignedShelter,
       status: 'Active'
     };
 
     db.users.push(newUser);
     window.BlanketRunApp.saveDB(db);
-    window.BlanketRunApp.logActivity(`${newUser.name} (${newUser.roleLabel})`, 'Registered new demo account', 'Auth');
+    window.BlanketRunApp.logActivity(`${newUser.name} (${newUser.roleLabel})`, 'Registered new account', 'Auth');
     setSession(newUser);
     return { ok: true, user: newUser, redirect: ROLE_ROUTES[newUser.role] };
   }
@@ -90,6 +97,7 @@ window.BlanketRunAuth = (function () {
   function requireDashboardAuth(expectedRole) {
     const user = getCurrentUser();
     if (!user) {
+      localStorage.removeItem(SESSION_KEY);
       window.location.href = '../login.html';
       return null;
     }
@@ -108,8 +116,8 @@ window.BlanketRunAuth = (function () {
 
   return {
     getCurrentUser,
+    setSession,
     login,
-    quickDemoLogin,
     register,
     requireDashboardAuth,
     logout,

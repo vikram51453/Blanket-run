@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * BLANKET RUN - Core Application Utilities & LocalStorage Data Adapter
+ * BLANKET RUN - Core Application Utilities & Data Store
  * ============================================================================
  */
 
@@ -15,22 +15,27 @@ window.BlanketRunApp = (function () {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
         return seed;
       }
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      // Ensure arrays exist if migrating
+      parsed.campaigns = parsed.campaigns || [];
+      parsed.centres = parsed.centres || [];
+      parsed.shelters = parsed.shelters || [];
+      parsed.users = parsed.users || [];
+      parsed.donations = parsed.donations || [];
+      parsed.requests = parsed.requests || [];
+      parsed.allocations = parsed.allocations || [];
+      parsed.deliveries = parsed.deliveries || [];
+      parsed.inventoryLogs = parsed.inventoryLogs || [];
+      parsed.activityLogs = parsed.activityLogs || [];
+      return parsed;
     } catch (err) {
-      console.error('Failed to read demo DB from localStorage:', err);
+      console.error('Failed to read application store:', err);
       return getSeedData();
     }
   }
 
   function saveDB(db) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  }
-
-  function resetDemoDB() {
-    const seed = getSeedData();
-    saveDB(seed);
-    toast('Demo data reset', 'All demonstration records have been restored to defaults.', 'info');
-    return seed;
   }
 
   function logActivity(actor, action, category = 'System') {
@@ -41,7 +46,7 @@ window.BlanketRunApp = (function () {
       hour: '2-digit', minute: '2-digit'
     });
     db.activityLogs.unshift({
-      id: 'ACT-' + Date.now().toString().slice(-5),
+      id: 'ACT-' + Date.now().toString().slice(-6),
       actor,
       action,
       timestamp: formatted,
@@ -67,18 +72,29 @@ window.BlanketRunApp = (function () {
   function statusBadge(status) {
     const s = String(status || '').toLowerCase();
     let cls = 'badge-neutral';
-    if (['active', 'verified', 'operational', 'completed', 'fulfilled', 'delivered to shelter', 'delivered'].includes(s)) {
+    if ([
+      'active', 'verified', 'collected', 'submitted', 'delivered',
+      'fulfilled', 'completed', 'fully allocated', 'approved', 'confirmed'
+    ].includes(s)) {
       cls = 'badge-success';
-    } else if (['pending verification', 'pending approval', 'available', 'ready for pickup', 'medium'].includes(s)) {
+    } else if ([
+      'pending', 'collection pending', 'pending approval', 'available',
+      'ready for pickup', 'partially allocated', 'medium', 'prepared'
+    ].includes(s)) {
       cls = 'badge-warning';
-    } else if (['in transit', 'allocated', 'picked up'].includes(s)) {
+    } else if ([
+      'claimed', 'picked_up', 'picked up', 'in_transit', 'in transit', 'allocated'
+    ].includes(s)) {
       cls = 'badge-info';
-    } else if (['critical', 'high', 'rejected', 'inactive'].includes(s)) {
+    } else if ([
+      'critical', 'high', 'rejected', 'inactive', 'cancelled'
+    ].includes(s)) {
       cls = 'badge-danger';
     } else if (['low'].includes(s)) {
       cls = 'badge-orange';
     }
-    return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
+    const label = String(status || '').replace(/_/g, ' ');
+    return `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
   }
 
   function ensureToastContainer() {
@@ -107,7 +123,7 @@ window.BlanketRunApp = (function () {
     container.appendChild(el);
     setTimeout(() => {
       if (el.parentNode) el.remove();
-    }, 4200);
+    }, 4000);
   }
 
   function openModal({ title, bodyHtml, footerHtml = '', size = '560px' }) {
@@ -157,7 +173,7 @@ window.BlanketRunApp = (function () {
     openModal({
       title,
       size: '440px',
-      bodyHtml: `<p style="color:var(--slate-600);font-size:14.5px;">${escapeHtml(message)}</p>`,
+      bodyHtml: `<p style="color:var(--slate-600);font-size:14.5px;line-height:1.6;">${escapeHtml(message)}</p>`,
       footerHtml: `
         <button class="btn btn-outline" id="confirm-cancel-btn">Cancel</button>
         <button class="btn ${confirmClass}" id="confirm-ok-btn">${escapeHtml(confirmText)}</button>
@@ -176,16 +192,13 @@ window.BlanketRunApp = (function () {
     }
   }
 
-  /**
-   * Reusable Table Renderer with Search, Sort, Pagination & Empty State
-   */
   function renderPaginatedTable({
     containerId,
     rows,
     columns,
     pageSize = 6,
-    emptyTitle = 'No matching records',
-    emptyText = 'Try adjusting your search or filter criteria.',
+    emptyTitle = 'No records found',
+    emptyText = 'Records will appear here once created.',
     stateKey = containerId
   }) {
     const container = document.getElementById(containerId);
@@ -292,7 +305,6 @@ window.BlanketRunApp = (function () {
   return {
     loadDB,
     saveDB,
-    resetDemoDB,
     logActivity,
     generateId,
     escapeHtml,

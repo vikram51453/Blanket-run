@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Register — Blanket Run (Demo)</title>
+  <title>Create Account — Blanket Run</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -25,7 +25,7 @@
         <span class="hero-badge">Join the Network</span>
         <h1 style="color:#fff;font-size:36px;margin-bottom:14px;">Start Making Every Life Warmer.</h1>
         <p style="color:#cbd5e1;font-size:15.5px;max-width:420px;">
-          Create a local demonstration profile as a Donor, Volunteer, Shelter Coordinator, or Collection Centre Manager.
+          Create your account as a Donor, Volunteer, Shelter Coordinator, or Collection Centre Manager.
         </p>
       </div>
       <div style="font-size:13px;color:#94a3b8;">
@@ -37,57 +37,60 @@
       <div class="auth-card">
         <div class="flex items-center justify-between mb-4">
           <a href="index.html" class="text-muted" style="font-size:13px;">← Back to Home</a>
-          <span class="demo-pill">Demo Registration</span>
         </div>
 
         <h2 style="font-size:24px;margin-bottom:6px;">Create your account</h2>
-        <p class="text-muted mb-6" style="font-size:14px;">Select your role to get started immediately.</p>
+        <p class="text-muted mb-6" style="font-size:14px;">Select your role to get started.</p>
 
         <form id="register-form" novalidate>
           <div class="form-grid">
             <div class="form-group full-width">
               <label class="form-label" for="reg-role">Role <span class="required">*</span></label>
               <select class="form-control" id="reg-role" required>
-                <option value="donor">Donor — Donate blankets to campaigns</option>
-                <option value="volunteer">Volunteer — Deliver blankets to shelters</option>
+                <option value="">Select a role</option>
+                <option value="donor">Donor — Donate blankets &amp; winter wear</option>
+                <option value="volunteer">Volunteer — Deliver items to shelters</option>
                 <option value="shelter">Shelter Coordinator — Request &amp; receive stock</option>
-                <option value="centre">Collection Centre Manager — Verify &amp; manage hub stock</option>
+                <option value="centre">Collection Centre Manager — Manage hub intake &amp; stock</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width hidden" id="reg-centre-group">
+              <label class="form-label" for="reg-centre">Assigned Collection Centre <span class="required">*</span></label>
+              <select class="form-control" id="reg-centre">
+                <option value="">Select a collection centre</option>
               </select>
             </div>
 
             <div class="form-group full-width">
               <label class="form-label" for="reg-name">Full Name <span class="required">*</span></label>
-              <input class="form-control" type="text" id="reg-name" placeholder="e.g. Arun Kumar" required />
+              <input class="form-control" type="text" id="reg-name" placeholder="Enter your full name" required />
             </div>
 
             <div class="form-group full-width">
               <label class="form-label" for="reg-email">Email Address <span class="required">*</span></label>
-              <input class="form-control" type="email" id="reg-email" placeholder="you@example.com" required />
+              <input class="form-control" type="email" id="reg-email" placeholder="Enter your email address" required />
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="reg-city">City <span class="required">*</span></label>
-              <select class="form-control" id="reg-city">
-                <option value="Salem">Salem</option>
-                <option value="Erode">Erode</option>
-                <option value="Coimbatore">Coimbatore</option>
-              </select>
+              <label class="form-label" for="reg-city">City / District <span class="required">*</span></label>
+              <input class="form-control" type="text" id="reg-city" placeholder="Enter city or district" required />
             </div>
 
             <div class="form-group">
               <label class="form-label" for="reg-phone">Phone</label>
-              <input class="form-control" type="tel" id="reg-phone" placeholder="+91 98400 00000" />
+              <input class="form-control" type="tel" id="reg-phone" placeholder="Enter phone number" />
             </div>
 
             <div class="form-group full-width">
               <label class="form-label" for="reg-password">Password <span class="required">*</span></label>
-              <input class="form-control" type="password" id="reg-password" placeholder="Minimum 4 characters" required />
+              <input class="form-control" type="password" id="reg-password" placeholder="Minimum 6 characters" required />
             </div>
           </div>
 
           <div id="reg-error" class="form-error mt-3 mb-3"></div>
 
-          <button type="submit" class="btn btn-primary" style="width:100%;">Create Demo Account</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
         </form>
 
         <p class="text-muted mt-6" style="text-align:center;font-size:13.5px;">
@@ -105,12 +108,25 @@
     document.addEventListener('DOMContentLoaded', () => {
       window.BlanketRunApp.refreshIcons();
 
+      const db = window.BlanketRunApp.loadDB();
       const params = new URLSearchParams(window.location.search);
       const roleParam = params.get('role');
       const roleSelect = document.getElementById('reg-role');
+      const centreGroup = document.getElementById('reg-centre-group');
+      const centreSelect = document.getElementById('reg-centre');
+
+      centreSelect.innerHTML = '<option value="">Select a collection centre</option>' +
+        db.centres.filter(c => c.status === 'Active').map(c => `<option value="${c.id}">${window.BlanketRunApp.escapeHtml(c.name)}</option>`).join('');
+
+      function toggleCentreField() {
+        centreGroup.classList.toggle('hidden', roleSelect.value !== 'centre');
+      }
+
       if (roleParam && [...roleSelect.options].some(o => o.value === roleParam)) {
         roleSelect.value = roleParam;
       }
+      toggleCentreField();
+      roleSelect.addEventListener('change', toggleCentreField);
 
       document.getElementById('register-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -121,15 +137,24 @@
         const email = document.getElementById('reg-email').value.trim();
         const password = document.getElementById('reg-password').value;
         const role = roleSelect.value;
-        const city = document.getElementById('reg-city').value;
-        const phone = document.getElementById('reg-phone').value;
+        const city = document.getElementById('reg-city').value.trim();
+        const phone = document.getElementById('reg-phone').value.trim();
+        const centreId = centreSelect.value;
 
-        if (!name || !email || password.length < 4) {
-          err.textContent = 'Please complete all required fields (password min. 4 characters).';
+        if (!role) {
+          err.textContent = 'Please select a role.';
+          return;
+        }
+        if (role === 'centre' && !centreId) {
+          err.textContent = 'Please select your assigned collection centre.';
+          return;
+        }
+        if (!name || !email || !city || password.length < 6) {
+          err.textContent = 'Please complete all required fields (password min. 6 characters).';
           return;
         }
 
-        const res = window.BlanketRunAuth.register({ name, email, password, role, city, phone });
+        const res = window.BlanketRunAuth.register({ name, email, password, role, city, phone, centreId });
         if (!res.ok) {
           err.textContent = res.error;
           return;
