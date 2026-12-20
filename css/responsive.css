@@ -1,0 +1,106 @@
+/* ==========================================================================
+   BLANKET RUN - Responsive Breakpoints (Tablet & Mobile)
+   ========================================================================== */
+
+@media (max-width: 1080px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-grid,
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-grid,
+  .campaign-feature-card,
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+  .auth-brand-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .sidebar-overlay.open {
+    display: block;
+  }
+  .dashboard-main {
+    margin-left: 0;
+  }
+  .sidebar-toggle-btn {
+    display: inline-flex;
+  }
+  .grid-2,
+  .grid-3,
+  .centres-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 74px;
+    left: 0;
+    right: 0;
+    background: var(--white);
+    flex-direction: column;
+    padding: 18px 24px;
+    gap: 14px;
+    border-bottom: 1px solid var(--slate-200);
+    box-shadow: var(--shadow-md);
+  }
+  .nav-links.open {
+    display: flex;
+  }
+  .nav-actions .btn-outline {
+    display: none;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .topbar {
+    padding: 0 16px;
+  }
+  .dashboard-content {
+    padding: 18px 16px 36px;
+  }
+  .user-chip .user-meta {
+    display: none;
+  }
+  .demo-pill.hide-mobile {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .kpi-grid,
+  .stats-grid,
+  .steps-grid,
+  .footer-grid,
+  .demo-account-chips {
+    grid-template-columns: 1fr;
+  }
+  .hero-section {
+    padding: 56px 0 64px;
+  }
+  .campaign-feature-card {
+    padding: 22px;
+  }
+}

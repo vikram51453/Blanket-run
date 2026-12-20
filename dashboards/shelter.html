@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shelter Dashboard — Blanket Run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboards.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="../index.html" class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="heart-handshake"></i></span>
+          <span>Blanket Run</span>
+        </a>
+      </div>
+      <div class="sidebar-role-tag">
+        <i data-lucide="home" style="width:15px;height:15px;"></i>
+        <span>Shelter Coordinator</span>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-footer">
+        <button class="sidebar-link" id="logout-btn">
+          <i data-lucide="log-out"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Open sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 class="topbar-title" id="topbar-title">Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="demo-pill hide-mobile">Demo Shelter Account</span>
+          <button class="btn btn-outline btn-sm" id="reset-demo-btn">Reset Demo</button>
+          <div class="user-chip">
+            <div class="user-avatar" id="user-avatar">LN</div>
+            <div class="user-meta" style="line-height:1.2;">
+              <div style="font-size:13px;font-weight:700;" id="user-name">Coordinator</div>
+              <div style="font-size:11px;color:var(--slate-500);" id="user-role">Shelter Coordinator</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div class="demo-banner">
+          <span><strong>Shelter Portal (Demo):</strong> Managing requests &amp; receipts for <strong id="banner-shelter-name">Hope Shelter</strong>.</span>
+          <button class="btn btn-primary btn-sm" id="quick-req-btn">+ Create Request</button>
+        </div>
+
+        <section class="dashboard-section" id="section-overview">
+          <div class="kpi-grid" id="shelter-kpi-grid"></div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Active Request Summary</div>
+                <div class="card-subtitle">Allocation split &amp; delivery status</div>
+              </div>
+            </div>
+            <div class="card-body" id="shelter-overview-summary"></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-create">
+          <div class="card" style="max-width:640px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Create Blanket Request</div>
+                <div class="card-subtitle">Submit shelter demand for Admin allocation</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="shelter-req-form">
+                <div class="form-grid">
+                  <div class="form-group full-width">
+                    <label class="form-label" for="req-campaign">Campaign <span class="required">*</span></label>
+                    <select class="form-control" id="req-campaign" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="req-qty">Blankets Needed <span class="required">*</span></label>
+                    <input type="number" class="form-control" id="req-qty" min="1" max="1000" placeholder="e.g. 60" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="req-urgency">Urgency Level <span class="required">*</span></label>
+                    <select class="form-control" id="req-urgency" required>
+                      <option value="Critical">Critical (Immediate)</option>
+                      <option value="High" selected>High</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Low">Low</option>
+                    </select>
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="form-label" for="req-notes">Reason / Resident Notes</label>
+                    <textarea class="form-control" id="req-notes" rows="2" placeholder="Describe resident needs or drop-off instructions"></textarea>
+                  </div>
+                </div>
+                <div class="mt-6">
+                  <button type="submit" class="btn btn-primary">Submit Request</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-requests">
+          <div class="card">
+            <div class="card-header"><div class="card-title">My Requests</div></div>
+            <div class="card-body"><div id="table-shelter-requests"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-allocations">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Allocation Details</div>
+                <div class="card-subtitle">Collection centres fulfilling your requests</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-shelter-allocations"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-tracking">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Delivery Tracking</div>
+                <div class="card-subtitle">Track incoming volunteer deliveries</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-shelter-tracking"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-received">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Received Donations</div>
+                <div class="card-subtitle">Confirm received blanket quantities</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-shelter-received"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-profile">
+          <div class="card" style="max-width:540px;">
+            <div class="card-header"><div class="card-title">Shelter Profile (Demo)</div></div>
+            <div class="card-body" id="shelter-profile-body"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/shelter.js"></script>
+</body>
+</html>

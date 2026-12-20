@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Blanket Run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboards.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="../index.html" class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="heart-handshake"></i></span>
+          <span>Blanket Run</span>
+        </a>
+      </div>
+      <div class="sidebar-role-tag">
+        <i data-lucide="shield" style="width:15px;height:15px;"></i>
+        <span>Admin Control Tower</span>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-footer">
+        <button class="sidebar-link" id="logout-btn">
+          <i data-lucide="log-out"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Open sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 class="topbar-title" id="topbar-title">Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="demo-pill hide-mobile">Control Tower</span>
+          <button class="btn btn-outline btn-sm" id="reset-demo-btn">Reset Demo</button>
+          <div class="user-chip">
+            <div class="user-avatar" id="user-avatar">AD</div>
+            <div class="user-meta" style="line-height:1.2;">
+              <div style="font-size:13px;font-weight:700;" id="user-name">Admin</div>
+              <div style="font-size:11px;color:var(--slate-500);" id="user-role">Admin</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div class="demo-banner">
+          <span><strong>Admin Control Tower:</strong> Manage campaigns, hub inventory, smart allocations, and shelter deliveries.</span>
+          <a href="../index.html" class="text-royal font-semibold">View Public Site →</a>
+        </div>
+
+        <!-- Overview -->
+        <section class="dashboard-section" id="section-overview">
+          <div class="kpi-grid" id="admin-kpi-grid"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Hub Stock Comparison</div>
+                  <div class="card-subtitle">Available vs. Allocated blankets across centres</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-container"><canvas id="admin-centre-stock-chart"></canvas></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Weekly Collection &amp; Delivery Trend</div>
+                  <div class="card-subtitle">Winter Care 2026 trajectory (Demo)</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-container"><canvas id="admin-flow-trend-chart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Campaigns -->
+        <section class="dashboard-section hidden" id="section-campaigns">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Campaign Management</div>
+                <div class="card-subtitle">Create and monitor seasonal blanket drives</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-new-campaign">+ New Campaign</button>
+            </div>
+            <div class="card-body">
+              <div class="table-toolbar">
+                <div class="search-input-wrap">
+                  <i data-lucide="search"></i>
+                  <input type="text" class="form-control" id="search-campaigns" placeholder="Search campaigns..." />
+                </div>
+              </div>
+              <div id="table-campaigns"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Users -->
+        <section class="dashboard-section hidden" id="section-users">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">User Management</div>
+                <div class="card-subtitle">Demo accounts across all five roles</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-new-user">+ Add Demo User</button>
+            </div>
+            <div class="card-body">
+              <div class="table-toolbar">
+                <div class="toolbar-filters">
+                  <div class="search-input-wrap">
+                    <i data-lucide="search"></i>
+                    <input type="text" class="form-control" id="search-users" placeholder="Search name or email..." />
+                  </div>
+                  <select class="form-control" id="filter-user-role" style="width:auto;">
+                    <option value="">All Roles</option>
+                    <option value="admin">Admin</option>
+                    <option value="donor">Donor</option>
+                    <option value="centre">Centre Manager</option>
+                    <option value="shelter">Shelter Coordinator</option>
+                    <option value="volunteer">Volunteer</option>
+                  </select>
+                </div>
+              </div>
+              <div id="table-users"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Centres -->
+        <section class="dashboard-section hidden" id="section-centres">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Collection Centre Management</div>
+                <div class="card-subtitle">Regional hubs in Salem, Erode &amp; Coimbatore</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-new-centre">+ Add Centre</button>
+            </div>
+            <div class="card-body">
+              <div id="table-centres"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Shelters -->
+        <section class="dashboard-section hidden" id="section-shelters">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Shelter Management</div>
+                <div class="card-subtitle">Partner shelters receiving allocated stock</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-new-shelter">+ Add Shelter</button>
+            </div>
+            <div class="card-body">
+              <div id="table-shelters"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Donations -->
+        <section class="dashboard-section hidden" id="section-donations">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Donation Management</div>
+                <div class="card-subtitle">All donor pledges and verification statuses</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="table-toolbar">
+                <div class="toolbar-filters">
+                  <div class="search-input-wrap">
+                    <i data-lucide="search"></i>
+                    <input type="text" class="form-control" id="search-donations" placeholder="Search donor or item..." />
+                  </div>
+                  <select class="form-control" id="filter-donation-status" style="width:auto;">
+                    <option value="">All Statuses</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Delivered to Shelter">Delivered to Shelter</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+              <div id="table-donations"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Inventory -->
+        <section class="dashboard-section hidden" id="section-inventory">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Inventory Overview</div>
+                <div class="card-subtitle">Live stock levels and recent movement logs</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="grid-3 mb-6" id="admin-inventory-cards"></div>
+              <h4 style="margin-bottom:12px;">Recent Inventory Movements</h4>
+              <div id="table-inventory-logs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Shelter Requests -->
+        <section class="dashboard-section hidden" id="section-requests">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Shelter Requests</div>
+                <div class="card-subtitle">Review urgency and route to Smart Allocation</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="table-toolbar">
+                <div class="toolbar-filters">
+                  <div class="search-input-wrap">
+                    <i data-lucide="search"></i>
+                    <input type="text" class="form-control" id="search-requests" placeholder="Search shelter..." />
+                  </div>
+                  <select class="form-control" id="filter-request-status" style="width:auto;">
+                    <option value="">All Statuses</option>
+                    <option value="Pending Approval">Pending Approval</option>
+                    <option value="Allocated">Allocated</option>
+                    <option value="Fulfilled">Fulfilled</option>
+                  </select>
+                </div>
+              </div>
+              <div id="table-requests"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Smart Allocation -->
+        <section class="dashboard-section hidden" id="section-allocation">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Smart Multi-Hub Allocation</div>
+                  <div class="card-subtitle">Match shelter requests from available centre stock</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <form id="smart-alloc-form">
+                  <div class="form-group mb-4">
+                    <label class="form-label" for="alloc-request">Shelter Request <span class="required">*</span></label>
+                    <select class="form-control" id="alloc-request" required></select>
+                  </div>
+                  <div class="form-group mb-4">
+                    <label class="form-label" for="alloc-centre">Source Collection Centre <span class="required">*</span></label>
+                    <select class="form-control" id="alloc-centre" required></select>
+                  </div>
+                  <div class="form-group mb-4">
+                    <label class="form-label" for="alloc-qty">Blankets to Allocate <span class="required">*</span></label>
+                    <input type="number" class="form-control" id="alloc-qty" min="1" placeholder="e.g. 40" required />
+                    <span class="form-hint" id="alloc-hint">Select a centre to see available stock.</span>
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Create Allocation &amp; Delivery Task</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Active Allocations</div>
+                  <div class="card-subtitle">Includes Hope Shelter (40 Erode + 20 Salem)</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="table-allocations"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Deliveries -->
+        <section class="dashboard-section hidden" id="section-deliveries">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Delivery Management</div>
+                <div class="card-subtitle">Assign volunteers and monitor transit progress</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="table-deliveries"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Analytics -->
+        <section class="dashboard-section hidden" id="section-analytics">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Platform Analytics (Demo)</div>
+                <div class="card-subtitle">Operational efficiency &amp; fulfilment insights</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="grid-3 mb-6" id="analytics-highlights"></div>
+              <p class="text-muted" style="font-size:14px;">
+                Live charts on the Overview tab update automatically as you verify donations, allocate stock, and complete deliveries.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Activity Logs -->
+        <section class="dashboard-section hidden" id="section-logs">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Activity Logs</div>
+                <div class="card-subtitle">Chronological audit trail across all roles</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="table-toolbar">
+                <div class="search-input-wrap">
+                  <i data-lucide="search"></i>
+                  <input type="text" class="form-control" id="search-logs" placeholder="Search actor or action..." />
+                </div>
+              </div>
+              <div id="table-logs"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collection Centre Dashboard — Blanket Run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/dashboards.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="../index.html" class="sidebar-brand">
+          <span class="brand-mark"><i data-lucide="heart-handshake"></i></span>
+          <span>Blanket Run</span>
+        </a>
+      </div>
+      <div class="sidebar-role-tag">
+        <i data-lucide="building-2" style="width:15px;height:15px;"></i>
+        <span id="centre-hub-label">Collection Centre</span>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-footer">
+        <button class="sidebar-link" id="logout-btn">
+          <i data-lucide="log-out"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Open sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 class="topbar-title" id="topbar-title">Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="demo-pill hide-mobile">Demo Hub Data</span>
+          <button class="btn btn-outline btn-sm" id="reset-demo-btn">Reset Demo</button>
+          <div class="user-chip">
+            <div class="user-avatar" id="user-avatar">CM</div>
+            <div class="user-meta" style="line-height:1.2;">
+              <div style="font-size:13px;font-weight:700;" id="user-name">Manager</div>
+              <div style="font-size:11px;color:var(--slate-500);" id="user-role">Centre Manager</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div class="demo-banner">
+          <span><strong>Hub Operations (Demo):</strong> Managing <strong id="banner-centre-name">Salem Collection Centre</strong>.</span>
+          <select class="form-control" id="centre-switcher" style="width:auto;padding:5px 10px;font-size:13px;"></select>
+        </div>
+
+        <section class="dashboard-section" id="section-overview">
+          <div class="kpi-grid" id="centre-kpi-grid"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Hub Capacity &amp; Stock Breakdown</div>
+                  <div class="card-subtitle">Available vs. Allocated blankets</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-container"><canvas id="centre-stock-chart"></canvas></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Hub Details</div>
+                  <div class="card-subtitle">Operational profile</div>
+                </div>
+              </div>
+              <div class="card-body" id="centre-profile-card"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-pending">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pending Donations</div>
+                <div class="card-subtitle">Incoming pledges awaiting quality inspection</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-centre-pending"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-verify">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Verify Donations</div>
+                <div class="card-subtitle">Inspect condition, approve into stock, or reject</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-centre-verify"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-inventory">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Current Hub Inventory</div>
+                <div class="card-subtitle">Verified blankets ready for shelter allocation</div>
+              </div>
+            </div>
+            <div class="card-body" id="centre-inventory-detail"></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-stock">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Stock Management</div>
+                <div class="card-subtitle">Record physical audit adjustments</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="stock-adjust-form" style="max-width:460px;">
+                <div class="form-group mb-4">
+                  <label class="form-label" for="adj-type">Adjustment Type</label>
+                  <select class="form-control" id="adj-type">
+                    <option value="add">Add Stock (+)</option>
+                    <option value="remove">Deduct Damaged / Audit (-)</option>
+                  </select>
+                </div>
+                <div class="form-group mb-4">
+                  <label class="form-label" for="adj-qty">Quantity *</label>
+                  <input type="number" class="form-control" id="adj-qty" min="1" required />
+                </div>
+                <div class="form-group mb-4">
+                  <label class="form-label" for="adj-reason">Reason *</label>
+                  <input type="text" class="form-control" id="adj-reason" placeholder="e.g. Walk-in donor batch or physical count" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Update Hub Stock</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-allocations">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Shelter Allocations</div>
+                <div class="card-subtitle">Stock reserved from this hub for partner shelters</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-centre-allocations"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-pickups">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Volunteer Pickup Management</div>
+                <div class="card-subtitle">Confirm volunteer handoffs</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-centre-pickups"></div></div>
+          </div>
+        </section>
+
+        <section class="dashboard-section hidden" id="section-history">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Inventory History</div>
+                <div class="card-subtitle">Audit log for this collection centre</div>
+              </div>
+            </div>
+            <div class="card-body"><div id="table-centre-history"></div></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/centre.js"></script>
+</body>
+</html>

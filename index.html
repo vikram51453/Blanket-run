@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blanket Run — Every Blanket. Every Journey. Every Life Warmer.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/landing.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <header class="public-nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-mark"><i data-lucide="heart-handshake"></i></span>
+        <span>Blanket Run</span>
+      </a>
+
+      <ul class="nav-links" id="public-nav-links">
+        <li><a href="#campaigns">Campaigns</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#impact">Impact</a></li>
+        <li><a href="#centres">Collection Centres</a></li>
+        <li><a href="#about">About Us</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-outline">Sign In</a>
+        <a href="register.html?role=donor" class="btn btn-primary">Donate Now</a>
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation menu">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-badge">
+          <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+          <span>Winter Care 2026 Campaign Live</span>
+        </div>
+        <h1 class="hero-title">
+          Every Blanket. Every Journey. <span>Every Life Warmer.</span>
+        </h1>
+        <p class="hero-subtitle">
+          A centralized social-impact logistics platform connecting generous donors, verified collection centres, community shelters, and last-mile volunteers with end-to-end transparency.
+        </p>
+        <div class="hero-ctas">
+          <a href="register.html?role=donor" class="btn btn-primary btn-lg">
+            <i data-lucide="gift"></i>
+            <span>Donate Now</span>
+          </a>
+          <a href="register.html?role=volunteer" class="btn btn-outline-light btn-lg">
+            <i data-lucide="truck"></i>
+            <span>Become a Volunteer</span>
+          </a>
+          <a href="login.html" class="btn btn-ghost" style="color:#e2e8f0;">
+            <span>Explore Role Demos →</span>
+          </a>
+        </div>
+        <div class="hero-trust">
+          <div class="hero-trust-item">
+            <i data-lucide="shield-check" style="width:16px;height:16px;color:#fb923c;"></i>
+            <span>100% Verified Intake</span>
+          </div>
+          <div class="hero-trust-item">
+            <i data-lucide="map-pin" style="width:16px;height:16px;color:#60a5fa;"></i>
+            <span>3 Regional Hubs (Salem, Erode, Coimbatore)</span>
+          </div>
+          <div class="hero-trust-item">
+            <i data-lucide="activity" style="width:16px;height:16px;color:#34d399;"></i>
+            <span>Real-time Delivery Tracking</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Visual Workflow Card -->
+      <div class="hero-visual-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <span style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:#93c5fd;font-weight:700;">Live Sample Journey (Demo)</span>
+            <h3 style="color:#fff;font-size:18px;margin-top:2px;">Hope Shelter — 60 Blankets</h3>
+          </div>
+          <span class="badge badge-orange">In Progress</span>
+        </div>
+
+        <div class="hero-flow-preview">
+          <div class="flow-step-pill">
+            <div class="flex items-center gap-3">
+              <i data-lucide="user-check" style="color:#34d399;width:18px;height:18px;"></i>
+              <div>
+                <div style="font-weight:600;font-size:13.5px;">Arun Kumar Donated 20 Blankets</div>
+                <div style="font-size:12px;color:#94a3b8;">Dropped at Salem Collection Centre</div>
+              </div>
+            </div>
+            <span class="badge badge-success">Verified</span>
+          </div>
+
+          <div class="flow-step-pill">
+            <div class="flex items-center gap-3">
+              <i data-lucide="git-branch" style="color:#60a5fa;width:18px;height:18px;"></i>
+              <div>
+                <div style="font-weight:600;font-size:13.5px;">Smart Split Allocation</div>
+                <div style="font-size:12px;color:#94a3b8;">40 from Erode + 20 from Salem</div>
+              </div>
+            </div>
+            <span class="badge badge-info">Allocated</span>
+          </div>
+
+          <div class="flow-step-pill">
+            <div class="flex items-center gap-3">
+              <i data-lucide="navigation" style="color:#fb923c;width:18px;height:18px;"></i>
+              <div>
+                <div style="font-weight:600;font-size:13.5px;">Volunteer Karthik En Route</div>
+                <div style="font-size:12px;color:#94a3b8;">Delivering 20 blankets to Hope Shelter</div>
+              </div>
+            </div>
+            <span class="badge badge-warning">In Transit</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Impact Statistics -->
+  <section class="section" id="impact">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Our Impact (Demo Metrics)</span>
+        <h2 class="section-title">Measurable Warmth Across Every Mile</h2>
+        <p class="section-desc">Every donation is logged, inspected at a regional centre, matched to shelter urgency, and tracked until confirmed receipt.</p>
+      </div>
+      <div class="stats-grid" id="landing-stats-grid">
+        <div class="impact-stat-card">
+          <i data-lucide="layers" style="width:28px;height:28px;color:var(--royal-600);margin:0 auto;"></i>
+          <div class="impact-stat-value" id="stat-collected">1,960</div>
+          <div class="text-muted">Blankets Collected</div>
+        </div>
+        <div class="impact-stat-card">
+          <i data-lucide="home" style="width:28px;height:28px;color:var(--orange-500);margin:0 auto;"></i>
+          <div class="impact-stat-value" id="stat-delivered">1,390</div>
+          <div class="text-muted">Delivered to Shelters</div>
+        </div>
+        <div class="impact-stat-card">
+          <i data-lucide="building-2" style="width:28px;height:28px;color:var(--navy-900);margin:0 auto;"></i>
+          <div class="impact-stat-value" id="stat-centres">3</div>
+          <div class="text-muted">Active Collection Centres</div>
+        </div>
+        <div class="impact-stat-card">
+          <i data-lucide="users" style="width:28px;height:28px;color:var(--success-600);margin:0 auto;"></i>
+          <div class="impact-stat-value" id="stat-shelters">3</div>
+          <div class="text-muted">Partner Shelters Served</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Campaign Section -->
+  <section class="section section-alt" id="campaigns">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Active Campaign</span>
+        <h2 class="section-title">Winter Care 2026</h2>
+        <p class="section-desc">Join our flagship seasonal drive ensuring no resident in Salem, Erode, or Coimbatore sleeps without a warm blanket.</p>
+      </div>
+
+      <div class="campaign-feature-card" id="landing-campaign-card">
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="badge badge-success">Active Drive</span>
+            <span class="demo-pill">Demo Campaign Data</span>
+          </div>
+          <h3 style="font-size:26px;margin-bottom:10px;" id="cmp-title">Winter Care 2026</h3>
+          <p class="text-muted mb-6" id="cmp-desc">
+            Annual winter warmth drive supplying thermal and woollen blankets to shelters across Tamil Nadu.
+          </p>
+          <div class="mb-4">
+            <div class="flex justify-between mb-2" style="font-size:14px;font-weight:600;">
+              <span id="cmp-progress-label">1,420 of 2,500 blankets collected</span>
+              <span class="text-royal" id="cmp-progress-pct">57%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="cmp-progress-bar" style="width:57%;"></div>
+            </div>
+          </div>
+          <div class="flex gap-3 flex-wrap mt-6">
+            <a href="register.html?role=donor" class="btn btn-primary">Donate to Winter Care 2026</a>
+            <a href="login.html" class="btn btn-outline">Track My Donation</a>
+          </div>
+        </div>
+
+        <div style="background:var(--slate-50);border:1px solid var(--slate-200);border-radius:var(--radius-lg);padding:24px;">
+          <h4 style="font-size:16px;margin-bottom:14px;">Priority Shelter Needs</h4>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="background:#fff;padding:14px;border-radius:10px;border:1px solid var(--slate-200);">
+              <div class="flex justify-between items-center">
+                <strong>Hope Shelter (Salem)</strong>
+                <span class="badge badge-info">Allocated</span>
+              </div>
+              <div class="text-muted mt-1" style="font-size:13px;">60 blankets requested • 40 Erode + 20 Salem</div>
+            </div>
+            <div style="background:#fff;padding:14px;border-radius:10px;border:1px solid var(--slate-200);">
+              <div class="flex justify-between items-center">
+                <strong>Karuna Night Home (Erode)</strong>
+                <span class="badge badge-danger">Critical</span>
+              </div>
+              <div class="text-muted mt-1" style="font-size:13px;">40 thermal blankets needed urgently</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How Blanket Run Works -->
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">End-to-End Workflow</span>
+        <h2 class="section-title">How Blanket Run Works</h2>
+        <p class="section-desc">Four coordinated steps turn a single pledge into verified warmth at a shelter doorstep.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number">01</div>
+          <h4 style="font-size:17px;margin-bottom:8px;">Donor Pledges</h4>
+          <p class="text-muted" style="font-size:14px;">Donors choose a campaign, specify blanket quantity and condition, and select a nearby collection centre.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">02</div>
+          <h4 style="font-size:17px;margin-bottom:8px;">Centre Verification</h4>
+          <p class="text-muted" style="font-size:14px;">Collection centre managers inspect incoming blankets, approve quality, and update live hub inventory.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">03</div>
+          <h4 style="font-size:17px;margin-bottom:8px;">Smart Allocation</h4>
+          <p class="text-muted" style="font-size:14px;">Admins match shelter requests by urgency, splitting stock across hubs like Erode and Salem when needed.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">04</div>
+          <h4 style="font-size:17px;margin-bottom:8px;">Volunteer Delivery</h4>
+          <p class="text-muted" style="font-size:14px;">Volunteers claim pickup tasks, update transit status, and submit delivery proof upon shelter confirmation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Collection Centres -->
+  <section class="section section-alt" id="centres">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Regional Hubs</span>
+        <h2 class="section-title">Collection Centres</h2>
+        <p class="section-desc">Drop off new or clean, gently used blankets at any of our verified regional collection centres.</p>
+      </div>
+      <div class="centres-grid" id="landing-centres-grid"></div>
+    </div>
+  </section>
+
+  <!-- About Us -->
+  <section class="section" id="about">
+    <div class="container about-grid">
+      <div>
+        <span class="section-eyebrow">About Blanket Run</span>
+        <h2 class="section-title">Built for Transparent, Accountable Relief Logistics</h2>
+        <p class="text-muted mb-4">
+          Traditional winter drives suffer from uncoordinated drop-offs, unknown shelter shortages, and zero visibility after donation. Blanket Run replaces spreadsheets and guesswork with a unified five-role platform.
+        </p>
+        <p class="text-muted mb-6">
+          Our five-role coordination workflow ensures every blanket pledged by a donor is verified at a regional hub, matched to shelter urgency, and tracked through last-mile volunteer delivery.
+        </p>
+        <a href="login.html" class="btn btn-royal">Launch Interactive Role Demo</a>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h4 style="margin-bottom:14px;">Five Connected Portals</h4>
+          <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+            <div class="flex items-center gap-3"><span class="badge badge-info">Admin</span><span>Campaigns, smart multi-hub allocation &amp; analytics</span></div>
+            <div class="flex items-center gap-3"><span class="badge badge-orange">Donor</span><span>Item pledges, drop-off scheduling &amp; impact tracking</span></div>
+            <div class="flex items-center gap-3"><span class="badge badge-success">Centre</span><span>Intake verification, stock control &amp; pickup handoff</span></div>
+            <div class="flex items-center gap-3"><span class="badge badge-warning">Shelter</span><span>Urgency requests, allocation visibility &amp; receipt sign-off</span></div>
+            <div class="flex items-center gap-3"><span class="badge badge-neutral">Volunteer</span><span>Task claiming, route status &amp; proof of delivery</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-logo" style="color:#fff;margin-bottom:12px;">
+            <span class="brand-mark"><i data-lucide="heart-handshake"></i></span>
+            <span>Blanket Run</span>
+          </div>
+          <p style="font-size:14px;color:var(--slate-400);max-width:300px;">
+            Every Blanket. Every Journey. Every Life Warmer. Centralized donation logistics connecting communities in need.
+          </p>
+        </div>
+        <div>
+          <div class="footer-heading">Platform</div>
+          <ul class="footer-links">
+            <li><a href="#campaigns">Active Campaigns</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#centres">Collection Centres</a></li>
+            <li><a href="#about">About Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-heading">Portals</div>
+          <ul class="footer-links">
+            <li><a href="login.html">Sign In (Demo)</a></li>
+            <li><a href="register.html?role=donor">Donate Now</a></li>
+            <li><a href="register.html?role=volunteer">Volunteer Sign Up</a></li>
+            <li><a href="forgot-password.html">Reset Password</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-heading">Regional Network</div>
+          <p style="font-size:13px;color:var(--slate-400);">
+            Serving community shelters and collection hubs across Salem, Erode, and Coimbatore.
+          </p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Blanket Run. All rights reserved.</span>
+        <span>Every Blanket. Every Journey. Every Life Warmer.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const navLinks = document.getElementById('public-nav-links');
+      if (menuBtn && navLinks) {
+        menuBtn.addEventListener('click', () => navLinks.classList.toggle('open'));
+      }
+
+      const db = window.BlanketRunApp.loadDB();
+      const totalCollected = db.campaigns.reduce((s, c) => s + Number(c.collectedBlankets || 0), 0);
+      const totalDelivered = db.campaigns.reduce((s, c) => s + Number(c.distributedBlankets || 0), 0);
+      document.getElementById('stat-collected').textContent = totalCollected.toLocaleString();
+      document.getElementById('stat-delivered').textContent = totalDelivered.toLocaleString();
+      document.getElementById('stat-centres').textContent = db.centres.length;
+      document.getElementById('stat-shelters').textContent = db.shelters.length;
+
+      const primary = db.campaigns[0];
+      if (primary) {
+        const pct = Math.min(100, Math.round((primary.collectedBlankets / primary.targetBlankets) * 100));
+        document.getElementById('cmp-title').textContent = primary.name;
+        document.getElementById('cmp-desc').textContent = primary.description;
+        document.getElementById('cmp-progress-label').textContent = `${primary.collectedBlankets.toLocaleString()} of ${primary.targetBlankets.toLocaleString()} blankets collected`;
+        document.getElementById('cmp-progress-pct').textContent = `${pct}%`;
+        document.getElementById('cmp-progress-bar').style.width = `${pct}%`;
+      }
+
+      const centresGrid = document.getElementById('landing-centres-grid');
+      if (centresGrid) {
+        centresGrid.innerHTML = db.centres.map(c => `
+          <div class="centre-card">
+            <div class="flex items-center justify-between">
+              <h4 style="font-size:17px;">${window.BlanketRunApp.escapeHtml(c.name)}</h4>
+              ${window.BlanketRunApp.statusBadge(c.status)}
+            </div>
+            <p class="text-muted" style="font-size:13.5px;">${window.BlanketRunApp.escapeHtml(c.address)}</p>
+            <div style="font-size:13px;display:flex;flex-direction:column;gap:6px;">
+              <div><strong>Hours:</strong> ${window.BlanketRunApp.escapeHtml(c.hours)}</div>
+              <div><strong>Manager:</strong> ${window.BlanketRunApp.escapeHtml(c.managerName)}</div>
+              <div><strong>Available Stock:</strong> <span class="text-royal font-semibold">${c.availableStock} blankets</span></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.BlanketRunApp.refreshIcons();
+    });
+  </script>
+</body>
+</html>
