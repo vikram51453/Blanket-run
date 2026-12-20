@@ -238,20 +238,33 @@ async function submit({ container, autoLogin = false, actorLabel = null }) {
     return setErr("Please enter a valid email address.");
   }
 
-  if (password.length < 12) {
-    return setErr("Password must contain at least 12 characters.");
+  if (password.length < 6) {
+    return setErr("Password must contain at least 6 characters.");
   }
 
   if (password !== confirmPassword) {
     return setErr("Password and Confirm Password do not match.");
   }
 
-  const payload = {
+  const db = window.BlanketRunApp.loadDB();
+  if (db.users.some((u) => String(u.email || "").trim().toLowerCase() === email)) {
+    return setErr("An account with this email address already exists.");
+  }
+
+  const userId = generateUniqueId("USR", db.users);
+  const newUser = {
+    id: userId,
     name,
     email,
     password,
     phone,
-    accountType: ACCOUNT_TYPE_LABELS[accountType]
+    role: accountType,
+    roleLabel: ACCOUNT_TYPE_LABELS[accountType],
+    accountType: ACCOUNT_TYPE_LABELS[accountType],
+    city: "",
+    vehicle: "",
+    status: "Active",
+    createdAt: new Date().toISOString()
   };
 
   if (accountType === "centre") {
@@ -271,15 +284,24 @@ async function submit({ container, autoLogin = false, actorLabel = null }) {
       return setErr("Please complete all Collection Centre information fields. Enter a valid six-digit PIN code and positive capacity.");
     }
 
-    payload.centreDetails = {
+    const centreId = generateUniqueId("CTR", db.centres);
+    newUser.centreId = centreId;
+    newUser.city = city;
+
+    db.centres.push({
+      id: centreId,
       name: centreName,
       address,
       city,
       state,
       pincode,
       contactPhone,
-      capacity
-    };
+      capacity,
+      availableStock: 0,
+      managerId: userId,
+      managerName: name,
+      status: "Active"
+    });
   }
 
   if (accountType === "shelter") {
@@ -300,15 +322,24 @@ async function submit({ container, autoLogin = false, actorLabel = null }) {
       return setErr("Please complete all Shelter information fields. Enter a valid six-digit PIN code and positive capacity.");
     }
 
-    payload.shelterDetails = {
+    const shelterId = generateUniqueId("SHL", db.shelters);
+    newUser.shelterId = shelterId;
+    newUser.city = city;
+
+    db.shelters.push({
+      id: shelterId,
       name: shelterName,
+      type: shelterType,
       address,
       city,
       state,
       pincode,
       contactPhone,
-      capacity
-    };
+      capacity,
+      coordinatorId: userId,
+      coordinatorName: name,
+      status: "Active"
+    });
   }
 
   if (
@@ -319,59 +350,42 @@ async function submit({ container, autoLogin = false, actorLabel = null }) {
     if (!city) {
       return setErr("Please enter your city.");
     }
-    payload.city = city;
+    newUser.city = city;
     if (accountType === "volunteer") {
       const vehicle = getVal("vehicle");
       if (vehicle) {
-        payload.vehicle = vehicle;
+        newUser.vehicle = vehicle;
       }
     }
   }
 
-  const submitButton = container.closest("form")
-    ?.querySelector('button[type="submit"]');
+  db.users.push(newUser);
+  window.BlanketRunApp.saveDB(db);
+  window.BlanketRunApp.logActivity(
+    actorLabel || name,
+    `Registered new ${ACCOUNT_TYPE_LABELS[accountType]} account (${email})`,
+    "Auth"
+  );
 
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.textContent = "Creating Account...";
-  }
-
-  try {
-    const result = await window.BlanketRunAPI.request(
-      "/auth/register",
-      {
-        method: "POST",
-        body: JSON.stringify(payload)
-      }
-    );
-
-    if (!result.success) {
-      return setErr(result.message || "Registration failed.");
-    }
-
-    // Lambda creates the account but does not issue a login token.
-    // Therefore, redirect to login instead of creating a fake local session.
-    if (errBox) {
-      errBox.style.color = "green";
-      errBox.textContent =
-        "Account created successfully! Please sign in.";
-    }
-
+  if (autoLogin && window.BlanketRunAuth) {
+    window.BlanketRunAuth.setSession(newUser);
     return {
       ok: true,
-      user: result.user,
-      redirect: "login.html?registered=1"
+      user: newUser,
+      redirect: window.BlanketRunAuth.ROLE_ROUTES[accountType]
     };
-
-  } catch (error) {
-    console.error("Registration error:", error);
-    return setErr(error.message || "Unable to connect to the server.");
-  } finally {
-    if (submitButton) {
-      submitButton.disabled = false;
-      submitButton.textContent = "Create Account";
-    }
   }
+
+  if (errBox) {
+    errBox.style.color = "green";
+    errBox.textContent = "Account created successfully! Please sign in.";
+  }
+
+  return {
+    ok: true,
+    user: newUser,
+    redirect: "login.html?registered=1"
+  };
 }
 
 

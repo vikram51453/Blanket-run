@@ -1,15 +1,11 @@
 /**
  * ============================================================================
- * BLANKET RUN - AWS Authentication & Role-Based Routing
+ * BLANKET RUN - LocalStorage Authentication & Role-Based Routing (Demo Mode)
  * ============================================================================
  */
 
 window.BlanketRunAuth = (function () {
-  const LAMBDA_URL =
-    "https://7u2fpq27p5cs2nnnj3rmhcs5je0ovjtx.lambda-url.ap-south-1.on.aws";
-  const TOKEN_KEY = "blanketRunToken";
-  const USER_KEY = "blanketRunUser";
-  const LEGACY_SESSION_KEY = "blanket_run_session_v3";
+  const SESSION_KEY = "blanket_run_session_v3";
 
   const ACCOUNT_TYPE_TO_ROLE = {
     "Admin": "admin",
@@ -68,130 +64,82 @@ window.BlanketRunAuth = (function () {
 
   function clearSession() {
     try {
-      sessionStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(USER_KEY);
-      localStorage.removeItem(LEGACY_SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem("blanketRunUser");
     } catch {
       // Ignore storage errors
-    }
-    if (window.BlanketRunAPI && typeof window.BlanketRunAPI.clearToken === "function") {
-      window.BlanketRunAPI.clearToken();
     }
   }
 
   function setSession(user) {
     const normalized = normalizeUser(user);
     if (!normalized) return;
-    sessionStorage.setItem(USER_KEY, JSON.stringify(normalized));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(normalized));
   }
 
   function getCurrentUser() {
     try {
-      const token = sessionStorage.getItem(TOKEN_KEY);
-      const raw = sessionStorage.getItem(USER_KEY);
-      if (!token || !raw) return null;
-      const user = normalizeUser(JSON.parse(raw));
-      if (!user || user.status === "Inactive") return null;
-      return user;
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const sessionUser = normalizeUser(JSON.parse(raw));
+      if (!sessionUser) return null;
+
+      if (window.BlanketRunApp && typeof window.BlanketRunApp.loadDB === "function") {
+        const db = window.BlanketRunApp.loadDB();
+        const latest = (db.users || []).find(
+          (u) => u.id === sessionUser.id || u.email.toLowerCase() === sessionUser.email.toLowerCase()
+        );
+        if (!latest || latest.status === "Inactive") {
+          clearSession();
+          return null;
+        }
+        return normalizeUser(latest);
+      }
+
+      if (sessionUser.status === "Inactive") return null;
+      return sessionUser;
     } catch {
       return null;
     }
   }
 
   async function login(email, password) {
-    if (!window.BlanketRunAPI) {
-      return { ok: false, error: "API client is not loaded." };
+    if (!window.BlanketRunApp || typeof window.BlanketRunApp.loadDB !== "function") {
+      return { ok: false, error: "Application store is not loaded." };
     }
-    try {
-      const normalizedEmail = String(email || "").trim().toLowerCase();
-      const data = await window.BlanketRunAPI.request("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email: normalizedEmail, password })
-      });
 
-      const token = data.token || data.accessToken;
-      const rawUser = data.user || data.data;
-      const user = normalizeUser(rawUser);
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const db = window.BlanketRunApp.loadDB();
+    const matched = (db.users || []).find(
+      (u) => String(u.email || "").trim().toLowerCase() === normalizedEmail && u.password === password
+    );
 
-      if (!token || !user) {
-        return { ok: false, error: data.message || "Invalid login response from server." };
-      }
-
-      if (user.status === "Inactive") {
-        clearSession();
-        return { ok: false, error: "This account has been deactivated. Contact an administrator." };
-      }
-
-      window.BlanketRunAPI.setToken(token);
-      setSession(user);
-
-      const redirect = ROLE_ROUTES[user.role];
-      if (!redirect) {
-        clearSession();
-        return { ok: false, error: "Unrecognized account type." };
-      }
-
-      return { ok: true, user, redirect };
-    } catch (err) {
-      return { ok: false, error: err.message || "Unable to sign in. Please try again." };
+    if (!matched) {
+      return { ok: false, error: "Invalid email or password." };
     }
-  }
 
-  async function fetchMe(token) {
-    if (window.BlanketRunAPI && typeof window.BlanketRunAPI.request === "function") {
-      return window.BlanketRunAPI.request("/auth/me", { method: "GET" });
+    const user = normalizeUser(matched);
+    if (!user) {
+      return { ok: false, error: "Unrecognized account type." };
     }
-    const response = await fetch(`${LAMBDA_URL}/auth/me`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      }
-    });
-    if (response.status === 401) {
-      const err = new Error("Session expired.");
-      err.status = 401;
-      throw err;
-    }
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to validate session.");
-    }
-    return data;
-  }
 
-  async function validateSession(expectedRole) {
-    const token = sessionStorage.getItem(TOKEN_KEY);
-    if (!token) {
+    if (user.status === "Inactive") {
       clearSession();
-      window.location.href = "../login.html";
-      return null;
+      return { ok: false, error: "This account has been deactivated. Contact an administrator." };
     }
 
-    try {
-      const data = await fetchMe(token);
-      const user = normalizeUser(data.user || data);
-      if (!user || user.status === "Inactive") {
-        clearSession();
-        window.location.href = "../login.html";
-        return null;
-      }
+    setSession(user);
+    if (typeof window.BlanketRunApp.logActivity === "function") {
+      window.BlanketRunApp.logActivity(user.name, "Signed in to portal", "Auth");
+    }
 
-      setSession(user);
-
-      if (expectedRole && user.role !== expectedRole) {
-        const target = ROLE_ROUTES[user.role] || "index.html";
-        window.location.href = "../" + target;
-        return null;
-      }
-
-      return user;
-    } catch (err) {
-      console.error("Session validation failed:", err);
+    const redirect = ROLE_ROUTES[user.role];
+    if (!redirect) {
       clearSession();
-      window.location.href = "../login.html";
-      return null;
+      return { ok: false, error: "Unrecognized account type." };
     }
+
+    return { ok: true, user, redirect };
   }
 
   function requireDashboardAuth(expectedRole) {
@@ -206,10 +154,11 @@ window.BlanketRunAuth = (function () {
       window.location.href = "../" + target;
       return null;
     }
-
-    // Asynchronously verify JWT against GET /auth/me without breaking sync callers
-    validateSession(expectedRole);
     return user;
+  }
+
+  async function validateSession(expectedRole) {
+    return requireDashboardAuth(expectedRole);
   }
 
   function logout(isInsideDashboard = true) {

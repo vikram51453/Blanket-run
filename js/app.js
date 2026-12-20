@@ -31,6 +31,32 @@ window.BlanketRunApp = (function () {
       parsed.deliveries = parsed.deliveries || [];
       parsed.inventoryLogs = parsed.inventoryLogs || [];
       parsed.activityLogs = parsed.activityLogs || [];
+
+      // Ensure core demo accounts & linked entities exist if missing
+      const seed = getSeedData();
+      let seededMissing = false;
+      seed.centres.forEach(sc => {
+        if (!parsed.centres.some(c => c.id === sc.id)) {
+          parsed.centres.push(sc);
+          seededMissing = true;
+        }
+      });
+      seed.shelters.forEach(ss => {
+        if (!parsed.shelters.some(s => s.id === ss.id)) {
+          parsed.shelters.push(ss);
+          seededMissing = true;
+        }
+      });
+      seed.users.forEach(su => {
+        if (!parsed.users.some(u => u.email.toLowerCase() === su.email.toLowerCase())) {
+          parsed.users.push(su);
+          seededMissing = true;
+        }
+      });
+      if (seededMissing) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      }
+
       return parsed;
     } catch (err) {
       console.error('Failed to read application store:', err);
